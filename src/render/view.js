@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hauteurSol, hauteurMax } from '../core/niveaux.js'; // Mega-Line v2 : quai à +6 m (hauteur de sol par zone)
+import { ambiance } from '../data/ambiances.js';
 import { UNITS } from '../data/units.js';
 import { VUES_VEHICULES } from '../data/vehicules.js';
 import { wallsOf } from '../core/grid.js';
@@ -401,10 +402,41 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     m.position.set(p.x + p.w / 2, p.h / 2, p.z + p.d / 2); m.userData.targetOpacity = 1; m.userData.solid = true;m.userData.editorId=p.id;m.userData.wall=!!p.isWall;m.userData.propBox=!!p.box;
     world.add(m); solids.push(m); pickables.push(m); return m;
   }
+  // L’heure du voyage teinte la rue. Sous les volets, seules les entrées
+  // réellement habitées laissent filtrer de la lumière.
+  let heureDusk=null, veilleuses=[];
+  function eclairer(loc) {
+    veilleuses=[];
+    heureDusk=game.state.heures??8;
+    const rue=/^dusk_q[1-4]$/.test(loc.id);
+    const foyer=['bar_in','mara_in','clinic_in','grocery_in'].includes(loc.id);
+    if(loc.light || (!rue&&!foyer)) return applyLight(loc.light);
+    const jour=ambiance('desert',heureDusk);
+    if(foyer) {
+      const clinique=loc.id==='clinic_in';
+      const lampe=new THREE.PointLight(clinique?'#e1f4ff':'#ffb25f',12,6,2);
+      lampe.position.set(loc.size.w*.46,2.1,loc.size.d*.54);
+      world.add(lampe);
+      return applyLight({bg:jour.bg,hemi:['#ecd6c4','#514138',1.05-.35*jour.lune],sun:['#ffddbd',1.05-.45*jour.lune]});
+    }
+    if(jour.lune>.03) for(const d of DOORS) {
+      if(d.location!==loc.id || !d.buildingId || !d.target?.doorId) continue;
+      const {x,z}=d.threshold;
+      const mat=new THREE.MeshBasicMaterial({map:glowTex(),color:d.buildingId==='clinic'?'#9adfff':'#ffb154',transparent:true,opacity:.44*jour.lune,blending:THREE.AdditiveBlending,depthWrite:false});
+      const nappe=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.4),mat);
+      nappe.rotation.x=-Math.PI/2; nappe.position.set(x,.027,z);
+      nappe.renderOrder=2;
+      world.add(nappe); veilleuses.push(nappe);
+    }
+    // Préserver le contraste des silhouettes sur les pavés sombres.
+    jour.actor = '#' + new THREE.Color(jour.actor).lerp(new THREE.Color('#eef0ff'), .55 * jour.lune).getHexString();
+    return applyLight(jour);
+  }
   function build(locId) {
+    clearCombat();
     world.traverse(o => { o.geometry?.dispose(); if(o.material) { for(const m of [].concat(o.material)) { if(m.map && !Object.values(texCache).includes(m.map)) m.map.dispose(); m.dispose(); } } }); scene.remove(world); world = new THREE.Group(); scene.add(world); solids = []; pickables = []; npcSprites = []; bsprites = []; phOf.length = 0; fsprites = []; bills = [];
     labels.forEach(l => l.el.remove()); labels = [];
-    const loc = LOCATIONS[locId]; niv = loc.niveaux ? loc : null; exterior = loc.kind === 'exterior'; light = applyLight(loc.light); decor = []; reflets = []; walkers = []; vehicules = []; drones = []; flick = []; anims = []; movers = []; uniques = []; ecrans = []; dalles = []; neons = []; flaques = []; fenetres = []; hovers = []; pulses = []; beams = [];
+    const loc = LOCATIONS[locId]; niv = loc.niveaux ? loc : null; exterior = loc.kind === 'exterior'; light = eclairer(loc); decor = []; reflets = []; walkers = []; vehicules = []; drones = []; flick = []; anims = []; movers = []; uniques = []; ecrans = []; dalles = []; neons = []; flaques = []; fenetres = []; hovers = []; pulses = []; beams = [];
     for (const a of [player, companion]) { a.material.depthTest = false; a.material.transparent = true; } // v6 : intérieur aussi trié par l'ordre du peintre
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(loc.size.w, loc.size.d), new THREE.MeshStandardMaterial({ map: groundTexture(loc, DOORS), roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(loc.size.w / 2, 0, loc.size.d / 2); ground.userData.ground = true; groundMesh = ground;
@@ -484,7 +516,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
         const haut = q => (q.sprite && sprites[q.sprite].height_m < 1.2 ? 1.1 : 2.05) + hauteurSol(loc, q.x, q.z) + (q.y || 0);
         addLabel(n.groupe, 'npc', () => centre(m => Math.max(...m.map(haut))), () => g.membres.some(vu)); const L = labels[labels.length - 1];
         L.foot = () => centre((m, x, z) => hauteurSol(loc, x, z)); L.npcSprite = s; L.el.dataset.npc = n.id; L.el.dataset.groupe = n.groupe; continue; }
-      { const hn = hauteurSol(loc, n.x, n.z) + (n.y || 0), vis = n.si || n.cacheCombat ? () => game.npcVisible(n) : undefined; addLabel(n.name, 'npc', () => new THREE.Vector3(n.x, (n.sprite && sprites[n.sprite].height_m < 1.2 ? 1.1 : 2.05) + hn, n.z), vis); labels[labels.length - 1].foot = () => new THREE.Vector3(n.x, hn, n.z); } labels[labels.length - 1].npcSprite = s; labels[labels.length - 1].el.dataset.npc = n.id;
+      { const hn = hauteurSol(loc, n.x, n.z) + (n.y || 0), vis = n.si || n.cacheCombat ? () => game.npcVisible(n) : undefined; addLabel(n.name, 'npc', () => new THREE.Vector3(s.position.x, (n.sprite && sprites[n.sprite].height_m < 1.2 ? 1.1 : 2.05) + hn, s.position.z), vis); labels[labels.length - 1].foot = () => new THREE.Vector3(s.position.x, hn, s.position.z); } labels[labels.length - 1].npcSprite = s; labels[labels.length - 1].el.dataset.npc = n.id;
     }
     // rencontres : points de fouille et d'examen (SPOTS à anneau) : petit anneau sable au sol, caché quand il n'y a plus rien à faire
     anneaux = [];
@@ -1030,7 +1062,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     ({ LOCATIONS, DOORS, NPCS } = game.world);
     const s = game.state;
     // optimisation (12/11) : un lieu n'est construit qu'une fois ses images chargées (src/core/chargement.js) ; d'ici là, rien n'est redessiné
-    if (builtFor !== s.location) { if (chargement && !chargement.pret(s.location)) { chargement.demande?.(s.location); return; } build(s.location); }
+    if (builtFor !== s.location || (heureDusk!==(s.heures??8) && /^(dusk_q[1-4]|bar_in|mara_in|clinic_in|grocery_in)$/.test(s.location))) { if (chargement && !chargement.pret(s.location)) { chargement.demande?.(s.location); return; } build(s.location); }
     const visible=kind=>game.world.testing||game.world.editorLayers?.[kind]?.visible!==false;
     if(groundMesh)groundMesh.visible=visible('zone');
     for(const b of bsprites){b.visible=visible('building')&&!(b.userData.kJour<=0.001);const item=bills.find(i=>i.obj===b);for(const e of item?.extra||[])e.visible=b.visible&&e.userData.actif!==false&&!(e.userData.reflet&&!(e.userData.kJour>0.001));}
@@ -1045,8 +1077,14 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     face(player, s.player.heading); face(companion, s.companion.heading);
     for (const n of npcSprites) if (!n.userData.sansMiroir) face(n, s.npcs[n.userData.npc]?.heading);
     const tNow = performance.now() / 1000, dt = Math.min(0.1, tNow - tPrev); tPrev = tNow;
-    animate(player, s.player.path.length > 0, dt, tNow); animate(companion, s.companion.path.length > 0 && s.companion.location === s.location, dt, tNow);
-    for (const n of npcSprites) animate(n, false, dt, tNow);
+    animate(player, !!(s.player.path.length || s.combat?.units.find(u=>u.joueur)?.path.length), dt, tNow); animate(companion, s.companion.path.length > 0 && s.companion.location === s.location, dt, tNow);
+    for(const o of veilleuses) o.visible=!s.combat;
+    for(const n of npcSprites) {
+      const pose=s.npcs[n.userData.npc], p=pose?.position;
+      if(p) n.position.set(p.x,0,p.z);
+      const combattant=n.userData.unit && game.combat.unit(n.userData.unit);
+      animate(n,!!p?.marche || !!combattant?.path.length,dt,tNow);
+    }
     for (const a of anneaux) a.ring.visible = !s.combat && (!a.sp.if || a.sp.if(s));
     ambient(dt, tNow);
     const loc = LOCATIONS[s.location];
@@ -1115,7 +1153,17 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     const placed = []; // étiquettes : bornées à l'écran (les deux axes), puis écartées des panneaux d'interface et entre elles
     const toScr = p => { const v = p.clone().project(cam); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
     const horsEcran = []; // sorties hors écran (distance au joueur)
-    for (const l of labels) { const vis = !l.visible || l.visible(); l.el.hidden = !vis; l.el.dataset.off = ''; if (!vis) continue; const q = toScr(l.getPos()); const lw = l.el.offsetWidth || 0, lh = l.el.offsetHeight || 0; let lx = q.x, ly = q.y;
+    for (const l of labels) {
+      if(l.npcSprite && !l.el.dataset.groupe) {
+        const phrase=s.npcs[l.el.dataset.npc]?.parole;
+        if(phrase || l.original) {
+          l.original ||= l.el.textContent;
+          const texte=phrase ? l.original+' · '+phrase : l.original;
+          if(l.el.textContent!==texte) l.el.textContent=texte;
+          l.el.classList.toggle('parle',!!phrase);
+        }
+      }
+      const vis = !l.visible || l.visible(); l.el.hidden = !vis; l.el.dataset.off = ''; if (!vis) continue; const q = toScr(l.getPos()); const lw = l.el.offsetWidth || 0, lh = l.el.offsetHeight || 0; let lx = q.x, ly = q.y;
       const sortie = l.el.classList.contains('edge') || l.el.classList.contains('junction'), npc = l.el.classList.contains('npc');
       if (planLarge && !sortie) { l.el.hidden = true; continue; }
       if (sortie && game.state.combat && LOCATIONS[game.state.location]?.rencontre) { l.el.hidden = true; l.el.dataset.off = '1'; continue; } // combat dans une scène de rencontre : sorties masquées (elles restaient sur le camion en 390) [Régie 18/11]
@@ -1160,10 +1208,29 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const under = !!hudRects.find(q => hits(a, q, 0)); a.l.el.style.visibility = under ? 'hidden' : ''; a.l.el.dataset.underHud = under ? '1' : ''; a.l.el.dataset.below = a.below ? '1' : ''; }
   }
   // ---------- Combat C1 : grille de 1 m semi-transparente (seulement en combat), cases atteignables, aperçu du chemin et coût ----------
+  function clearCombat() {
+    if (!cbt) return;
+    scene.remove(cbt.group);
+    cbt.group.traverse(o => {
+      if (o.isInstancedMesh) o.dispose();
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+    for (const e of cbt.enemies) {
+      world.remove(e, e.userData.rim);
+      e.userData.rim.material.dispose();
+      e.material.dispose();
+      const i = npcSprites.indexOf(e);
+      if (i >= 0) npcSprites.splice(i, 1);
+    }
+    cbt.cost.remove();
+    cbt = null;
+  }
   function combatOverlay() {
     const c = game.state.combat;
-    if (!c) { if (cbt) { scene.remove(cbt.group); for (const e of cbt.enemies) { world.remove(e); npcSprites.splice(npcSprites.indexOf(e), 1); } cbt.cost.remove(); cbt = null; } return; }
-    if (!cbt || cbt.id !== c) { if (cbt) { scene.remove(cbt.group); cbt.cost.remove(); }
+    if (cbt && cbt.id !== c) clearCombat();
+    if (!c) return;
+    if (!cbt) {
       const group = new THREE.Group(); scene.add(group); const z = c.zone, pts = [];
       for (let i = z.i0; i <= z.i1; i++) for (let j = z.j0; j <= z.j1; j++) if (game.combat.cellFree(i, j)) pts.push(i, 0.03, j, i + 1, 0.03, j, i, 0.03, j, i, 0.03, j + 1, i + 1, 0.03, j, i + 1, 0.03, j + 1, i, 0.03, j + 1, i + 1, 0.03, j + 1);
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -1175,21 +1242,22 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const pathL = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 16).rotateX(-Math.PI / 2), mk('#ffe2a8', 0.85), 64); pathL.renderOrder = 4; pathL.count = 0; group.add(pathL);
       const tgt = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 24).rotateX(-Math.PI / 2), mk('#ffe2a8', 0.8)); tgt.renderOrder = 4; group.add(tgt);
       const cost = document.createElement('div'); cost.className = 'wlabel cbt-cost'; labelLayer.appendChild(cost);
-      const enemies = c.units.filter(u => !u.joueur).map(u => { const sp = spriteMesh(u.sprite, null, true, u.sens); sp.material.depthTest = false; sp.material.transparent = true; if (u.gabarit) sp.material.color.set('#8e8e8e'); sp.userData.unit = u.id; world.add(sp); npcSprites.push(sp); return sp; });
+      const enemies = c.units.filter(u => !u.joueur).map(u => { const sp = spriteMesh(u.sprite, null, true, u.sens); sp.material.depthTest = false; sp.material.transparent = true; if (u.gabarit) sp.material.color.set('#8e8e8e'); if(light.actor) sp.material.color.set(light.actor); sp.userData.unit = u.id; world.add(sp); npcSprites.push(sp); sp.userData.rim = liseré(sp, world); return sp; });
       // anneau ennemi toujours visible (haillons couleur sable sur le sable) : liseré sombre + anneau rouge
       const rings = enemies.map(() => { const g2 = new THREE.Group(); const a = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32).rotateX(-Math.PI / 2), mk('#1a1208', 0.55)); a.renderOrder = 4;
         const b = new THREE.Mesh(new THREE.RingGeometry(0.37, 0.46, 32).rotateX(-Math.PI / 2), mk('#e0503c', 0.9)); b.renderOrder = 5; b.position.y = 0.002; g2.add(a, b); group.add(g2); return g2; });
       cbt = { id: c, group, reach, pathL, tgt, cost, enemies, rings, key: '' }; }
     for (const e of cbt.enemies) { const u = c.units.find(q => q.id === e.userData.unit); e.visible = u.actif; e.position.set(u.x, 0, u.z); const rg = cbt.rings[cbt.enemies.indexOf(e)]; rg.visible = u.actif; rg.position.set(u.x, 0.045, u.z); if (u.heading !== undefined) face(e, u.heading); }
     const pl = c.units.find(u => u.joueur), mine = c.phase === 'joueur' && c.units[c.actif] === pl && !pl.path.length, pv = c.preview;
-    const att = pv && pv.type === 'attaque', key = JSON.stringify([mine, pl.i, pl.j, pl.pa, pv && [pv.type, pv.i, pv.j, pv.pa, pv.ok, pv.chance], c.units.map(u => [u.i, u.j, u.actif])]);
+    const att = pv && pv.type === 'attaque', key = JSON.stringify([mine, pl.i, pl.j, pl.pa, pv && [pv.type, pv.mode, pv.raison, pv.i, pv.j, pv.pa, pv.ok, pv.chance], c.units.map(u => [u.i, u.j, u.actif])]);
     if (key !== cbt.key) { cbt.key = key; const m4 = new THREE.Matrix4(); let n = 0;
       if (mine) for (const q of game.combat.reachable()) if (q.i !== pl.i || q.j !== pl.j) cbt.reach.setMatrixAt(n++, m4.makeTranslation(q.i + 0.5, 0.04, q.j + 0.5));
       cbt.reach.count = n; cbt.reach.instanceMatrix.needsUpdate = true;
       const showPv = mine && pv && pv.cells.length > 1; cbt.pathL.visible = cbt.tgt.visible = !!(mine && pv);
       { let k = 0; if (showPv) for (const [a, b] of pv.cells.slice(1, -1)) if (k < 64) cbt.pathL.setMatrixAt(k++, m4.makeTranslation(a + 0.5, 0.05, b + 0.5)); cbt.pathL.count = k; cbt.pathL.instanceMatrix.needsUpdate = true; }
       if (mine && pv) { cbt.tgt.position.set(pv.i + 0.5, 0.05, pv.j + 0.5); cbt.tgt.material.color.set(pv.ok ? '#ffe2a8' : '#d06050'); cbt.pathL.material.color.set(pv.ok ? '#ffe2a8' : '#d06050'); }
-      cbt.cost.textContent = mine && pv ? (att ? (pv.raison === 'pas_de_ligne_de_vue' ? 'pas de vue' : pv.raison === 'hors_portee' ? 'au contact' : `${pv.chance} % \u00b7 ${pv.pa} PA` + (pv.couverture ? ` \u00b7 couvert ${pv.couverture}` : '')) : pv.pa != null ? `${pv.pa} PA` : '\u00d7') : '';
+      const refus={pas_de_ligne_de_vue:'Pas de vue',hors_portee:'Au contact',trop_loin:'Trop loin',deja_blesse:'Déjà blessé',animal:'Insensible',deja_menace:'Déjà tenté',impassible:'Impassible',chargeur_vide:'Recharger',pa_insuffisants:'PA insuffisants'};
+      cbt.cost.textContent = mine && pv ? (att ? (refus[pv.raison] || (pv.chance+' % · '+pv.pa+' PA')) : pv.pa != null ? pv.pa+' PA' : '×') : '';
       cbt.cost.hidden = !(mine && pv); cbt.cost.classList.toggle('att', !!att); cbt.cost.classList.toggle('ko', !!(mine && pv && !pv.ok)); }
     if (mine && pv) { const v = new THREE.Vector3(pv.i + 0.5, att ? 2.0 : 0.6, pv.j + 0.5).project(cam), r = canvas.getBoundingClientRect();
       cbt.cost.style.transform = `translate(-50%,-100%) translate(${r.left + (v.x + 1) / 2 * r.width}px,${r.top + (1 - v.y) / 2 * r.height}px)`; }

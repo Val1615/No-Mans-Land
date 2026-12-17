@@ -3,6 +3,7 @@ import { UNITS } from '../data/units.js';
 import { ARGENT } from '../data/argent.js';
 import { buildGrid, coverSolids } from './grid.js';
 import { findPath } from './path.js';
+import { creerVie } from './vie.js';
 import { createCombat } from './combat.js';
 import { hauteurSol } from './niveaux.js';
 
@@ -26,7 +27,9 @@ export function createGame(world, sprites) {
   };
   const listeners = new Set();
   const emit = ev => { state.log.push(ev); if (state.log.length > 80) state.log.shift(); listeners.forEach(f => f(ev)); };
-  const grid = () => grids[state.location];
+  const vie=creerVie(state,world,sprites,advance);
+  const grid = () => vie.grid(grids[state.location]);
+  const positionPNJ=n=>state.npcs[n.id]?.position ?? n;
   const doorById = id => DOORS.find(d => d.id === id);
   const doorOfBuilding = bid => DOORS.filter(d => d.buildingId === bid && d.location === state.location).sort((a, b) => Math.hypot(a.threshold.x - state.player.x, a.threshold.z - state.player.z) - Math.hypot(b.threshold.x - state.player.x, b.threshold.z - state.player.z))[0];
   const npcById = id => NPCS.find(n => n.id === id);
@@ -68,11 +71,12 @@ export function createGame(world, sprites) {
     const b = busy(); if (b) return b;
     const n = npcById(npcId);
     if (!n || n.location !== state.location || !npcVisible(n)) return refuse('absent', 'Personne ici.');
-    const g = grid(); const [ci, cj] = g.toCell(n.x, n.z); let best = null, bd = Infinity;
+    const cible=positionPNJ(n);
+    const g = grid(); const [ci, cj] = g.toCell(cible.x, cible.z); let best = null, bd = Infinity;
     for (let di = -5; di <= 5; di++) for (let dj = -5; dj <= 5; dj++) {
       if (!g.free(ci + di, cj + dj)) continue; const w = g.toWorld(ci + di, cj + dj);
-      if (Math.hypot(w.x - n.x, w.z - n.z) > 2.6) continue;
-      if (LOCATIONS[state.location].niveaux && Math.abs(hauteurSol(LOCATIONS[state.location], w.x, w.z) - hauteurSol(LOCATIONS[state.location], n.x, n.z)) > 1.2) continue; // Mega-Line v2 : on approche un PNJ à son niveau (pas à travers le garde-corps du quai)
+      if (Math.hypot(w.x - cible.x, w.z - cible.z) > 2.6) continue;
+      if (LOCATIONS[state.location].niveaux && Math.abs(hauteurSol(LOCATIONS[state.location], w.x, w.z) - hauteurSol(LOCATIONS[state.location], cible.x, cible.z)) > 1.2) continue; // Mega-Line v2 : on approche un PNJ à son niveau (pas à travers le garde-corps du quai)
       const d = Math.hypot(w.x - state.player.x, w.z - state.player.z); if (d < bd) { bd = d; best = w; }
     }
     if (!best) return refuse('chemin_bloque', 'Impossible d\'approcher.');
@@ -100,8 +104,9 @@ export function createGame(world, sprites) {
     state.dialogue = { npc: npcId, node: 'start' };
     { const e = (n.entrees || []).find(e => cond(e.si)); if (e) state.dialogue.node = e.node; } // rencontres : entrée de dialogue selon l'état (Fierro : start puis encore ; Ciro debout)
     if (n.dialogue === 'teo') { delete state.flags.os_bluff_fait; state.os = null; } // v15 : nouvelle visite = nouvelle partie de Trois Os
-    state.player.heading = Math.atan2(n.x - state.player.x, n.z - state.player.z);
-    if (!n.fige) state.npcs[npcId].heading = Math.atan2(state.player.x - n.x, state.player.z - n.z); // le PNJ se tourne vers le joueur (n.fige : pose fixe, mannequin, Morsa couché)
+    const cible=positionPNJ(n);
+    state.player.heading = Math.atan2(cible.x - state.player.x, cible.z - state.player.z);
+    if (!n.fige) state.npcs[npcId].heading = Math.atan2(state.player.x - cible.x, state.player.z - cible.z); // le PNJ se tourne vers le joueur (n.fige : pose fixe, mannequin, Morsa couché)
     emit({ type: 'dialogue_open', npc: npcId });
   }
   function currentNode() {
@@ -284,6 +289,7 @@ export function createGame(world, sprites) {
   }
 
   function step(dt) {
+    vie.step(dt);
     if (state.combat) { combat.step(dt); return; } // combat : seules les unités du combat bougent
     const pl = state.player, sp = UNITS.walkSpeed * dt;
     advance(pl, sp);
@@ -314,13 +320,14 @@ export function createGame(world, sprites) {
   function snapshot() {
     const p = state.player, c = state.companion;
     return JSON.parse(JSON.stringify({ location: state.location, player: { x: p.x, z: p.z, heading: p.heading || 0, hp: p.hp, maxHp: p.maxHp, money: p.money, credits: p.credits || 0, inv: p.inv, preferredWeapon: p.preferredWeapon || null },
-      companion: { x: c.x, z: c.z, mode: c.mode, location: c.location }, plans: PLANS, trackedQuest: state.trackedQuest || null, flags: state.flags, discovered: state.discovered, seen: state.seen, transitions: state.transitions, osGains: state.osGains, character: state.character || null, heures: state.heures, region: state.region }));
+      companion: { x: c.x, z: c.z, mode: c.mode, location: c.location }, plans: PLANS, trackedQuest: state.trackedQuest || null, flags: state.flags, vieEntendue: state.vieEntendue || {}, discovered: state.discovered, seen: state.seen, transitions: state.transitions, osGains: state.osGains, character: state.character || null, heures: state.heures, region: state.region }));
   }
   function restore(snap, quiet) {
     if (snap && !LOCATIONS[snap.location] && onLieuManquant) onLieuManquant(snap); // rencontres : la scène n'existe qu'à chaud, le gestionnaire la recrée
     if (!snap || !LOCATIONS[snap.location]) return false;
     closeDialogue();
     const p = state.player, sp0 = snap.player || {};
+    vie.reset(); state.vieEntendue={...snap.vieEntendue};
     state.location = snap.location;
     Object.assign(p, { x: +sp0.x || 0, z: +sp0.z || 0, heading: +sp0.heading || 0, hp: sp0.hp ?? START.hp, maxHp: sp0.maxHp ?? START.maxHp, money: sp0.money ?? START.money, credits: sp0.credits || 0, inv: { ...(sp0.inv || {}) }, preferredWeapon: sp0.preferredWeapon || null, path: [], pending: null });
     const g = grids[state.location], [i, j] = g.toCell(p.x, p.z); if (!g.free(i, j)) { const w = nearestFree(g, p, p); if (w) Object.assign(p, w); }

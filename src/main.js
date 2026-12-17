@@ -4,6 +4,8 @@ import {applyEditorProject,loadPublishedMaps} from './core/editor-maps.js';
 import { chargerCatalogue } from './core/catalogue.js';
 import {bindEditorStory} from './core/editor-story.js'; // v7 : toute la ville (Q1 + Q2-Q4)
 import { DIALOGUES, ITEMS } from './data/dialogues_town.js';
+import { TACTIQUES, COMBAT } from './data/combat.js';
+import { garde } from './core/tactiques.js';
 import { createGame } from './core/game.js';
 import { bindPumpAudio } from './ui/pompe-audio.js';
 import { dialogueUI } from './ui/dialogue.js';
@@ -103,11 +105,11 @@ bindPointer($('view'), (x, y) => {
   if (game.state.dialogue || shell?.isOpen() || nml.open || panelOpen) return;
   if (game.state.combat) { // combat C1 : premier tap = aperçu du chemin et de son coût, second tap sur la même case = confirmer
     const foe = enemyAt(x, y), pv0 = game.state.combat.preview; // C2 : tap sur un ennemi = aperçu de l'attaque (chance, PA), second tap = attaquer
-    if (foe) { const me = game.combat.player(); if (pv0 && pv0.type === 'attaque' && pv0.cible === foe.id && pv0.ok && pv0.i === foe.i && pv0.j === foe.j && pv0.de[0] === me.i && pv0.de[1] === me.j) // aperçu périmé (cible ou tireur déplacé) : on refait l'aperçu
-      game.combat.attack(foe.id); else { const a = game.combat.previewAttack(foe.id); if (a && !a.ok) say(RAISONS[a.raison] || 'Impossible.'); } return; }
+    if (foe) { const me = game.combat.player(); if (pv0?.confirme && pv0.mode===game.state.combat.mode && pv0.type === 'attaque' && pv0.cible === foe.id && pv0.ok && pv0.i === foe.i && pv0.j === foe.j && pv0.de[0] === me.i && pv0.de[1] === me.j) // aperçu périmé (cible ou tireur déplacé) : on refait l'aperçu
+      game.combat.attack(foe.id); else { const a = game.combat.previewAttack(foe.id); if (a) a.confirme=true; if (a && !a.ok) say(RAISONS[a.raison] || 'Impossible.'); } return; }
     const p = view.pick(x, y, true); if (!p || p.x === undefined) return; const pv = pv0 && pv0.type !== 'attaque' ? pv0 : null, [i, j] = [Math.floor(p.x), Math.floor(p.z)];
-    if (pv && pv.i === i && pv.j === j && pv.ok) { const r = game.combat.moveTo(p.x, p.z); if (!r.ok && r.reason === 'pa_insuffisants') say(`Pas assez de PA (${r.cout} pour ${r.pa}).`); }
-    else game.combat.previewTo(p.x, p.z);
+    if (pv?.confirme && pv.i === i && pv.j === j && pv.ok) { const r = game.combat.moveTo(p.x, p.z); if (!r.ok && r.reason === 'pa_insuffisants') say(`Pas assez de PA (${r.cout} pour ${r.pa}).`); }
+    else { const a=game.combat.previewTo(p.x, p.z); if(a) a.confirme=true; }
     return; }
   const editorHit=world.editorProject&&view.editorPick(x,y,['prop','building']);if(editorHit?.id&&editorStory.interact(editorHit.id))return;
   const p = view.pick(x, y); if (!p) return;
@@ -135,26 +137,70 @@ function enemyAt(x, y) { const c = game.state.combat; if (!c) return null;
   for (const u of c.units) { if (u.joueur || !u.actif) continue; const f = view.project(u.x, 0, u.z), h = view.project(u.x, 1.75, u.z), H = f.y - h.y, w = Math.max(18, H * 0.42);
     if (x > f.x - w / 2 && x < f.x + w / 2 && y > h.y && y < f.y + 6) return u; }
   return null; }
-const RAISONS = { hors_portee: 'Hors de portée : il faut être au contact.', pas_de_ligne_de_vue: 'Pas de ligne de vue.', chargeur_vide: 'Chargeur vide : recharge.', pa_insuffisants: 'Pas assez de PA.', cible_hors_combat: 'Hors de combat.' };
-$('view').addEventListener('pointermove', e => { const c = game.state.combat; if (!c || e.pointerType !== 'mouse') return; const foe = enemyAt(e.clientX, e.clientY); if (foe) { game.combat.previewAttack(foe.id); return; }
+const RAISONS = { animal:'La bête ne comprend pas ta menace.', deja_menace:'Tu as déjà tenté ta chance.', impassible:'Il ne cédera pas.', trop_loin:'Rapproche-toi à six mètres.', deja_blesse:'Zone déjà blessée.', hors_portee: 'Hors de portée : il faut être au contact.', pas_de_ligne_de_vue: 'Pas de ligne de vue.', chargeur_vide: 'Chargeur vide : recharge.', pa_insuffisants: 'Pas assez de PA.', cible_hors_combat: 'Hors de combat.' };
+$('view').addEventListener('pointermove', e => { const c = game.state.combat; if (!c || c.preview?.confirme || e.pointerType !== 'mouse') return; const foe = enemyAt(e.clientX, e.clientY); if (foe) { game.combat.previewAttack(foe.id); return; }
   const p = view.pick(e.clientX, e.clientY, true); if (p && p.x !== undefined) game.combat.previewTo(p.x, p.z); });
 $('cbt-recharger').addEventListener('click', () => { const r = game.combat.reload(); if (!r.ok) say({ pas_de_chargeur: 'Rien à recharger.', chargeur_plein: 'Chargeur plein.', pa_insuffisants: 'Pas assez de PA.' }[r.reason] || ''); });
-game.on(ev => { if (ev.type === 'combat_attaque' || ev.type === 'combat_recharge') say(ev.text); });
+function ouvrirTactiques(open) {
+  $('cbt-choix').hidden=!open;
+  $('cbt-mode').setAttribute('aria-expanded',String(open));
+}
+for (const mode of Object.keys(TACTIQUES)) {
+  const b=document.createElement('button');
+  b.dataset.mode=mode;
+  b.addEventListener('click',()=>{
+    const pv=game.state.combat?.preview;
+    if (!game.combat.setMode(mode)) return;
+    if (pv?.type==='attaque' && pv.confirme) {
+      const q=game.combat.previewAttack(pv.cible);
+      if(q) q.confirme=true;
+    }
+    ouvrirTactiques(false);
+  });
+  $('cbt-choix').append(b);
+}
+$('cbt-mode').onclick=()=>ouvrirTactiques($('cbt-choix').hidden);
+game.on(e=>{ if(['combat_tour','combat_fin','combat_start'].includes(e.type)) ouvrirTactiques(false); });
 $('cbt-end').addEventListener('click', () => game.combat.endTurn());
 $('cbt-rendre').addEventListener('click', () => game.combat.surrender());
 let cbtKey = '';
 function renderCombat() {
   const c = game.state.combat; document.body.classList.toggle('combat', !!c); $('cbt').hidden = !c; if (!c) { cbtKey = ''; return; }
   const u = c.units[c.actif], pl = c.units.find(q => q.joueur), pv = c.preview;
-  const key = JSON.stringify([c.tour, c.actif, c.phase, pl.pa, pl.charge, pv && [pv.type, pv.i, pv.j, pv.pa, pv.chance, pv.ok], c.units.map(q => [q.actif, q.pv]), game.state.player.hp]); if (key === cbtKey) return; cbtKey = key;
+  const key = JSON.stringify([c.tour, c.actif, c.phase, c.mode, pl.path.length>0, pl.pa, pl.charge, pv && [pv.type,pv.confirme,pv.raison, pv.i, pv.j, pv.pa, pv.chance, pv.ok], c.units.map(q => [q.actif, q.pv]), game.state.player.hp]); if (key === cbtKey) return; cbtKey = key;
   $('cbt-file').innerHTML = `<b class="t">COMBAT · TOUR ${c.tour}</b>` + c.units.filter(q => q.actif).filter((q, k, A) => !q.groupe || A.findIndex(r => r.groupe === q.groupe) === k) // q.groupe : un seul libellé pour le groupe (ARCHI)
     .map(q => `<span class="${q === u || (q.groupe && u.groupe === q.groupe) ? 'cur' : ''}"${q.groupe ? ` data-groupe="${q.groupe}"` : ''}>${q.joueur ? 'Toi' : q.groupe || q.nom}</span>`).join('');
   const cost = pv && pv.ok ? pv.pa : 0;
   $('cbt-pa').innerHTML = Array.from({ length: pl.paMax }, (_, k) => `<i class="${k < pl.pa - cost ? 'on' : k < pl.pa ? 'cost' : ''}"></i>`).join('');
   const A = game.combat.armeDe(pl), arme = A.nom + (A.chargeur ? ` ${pl.charge}/${A.chargeur}` : '');
   const att = pv && pv.type === 'attaque', foe = att && c.units.find(q => q.id === pv.cible);
-  $('cbt-info').textContent = u.joueur ? `${pl.pa}/${pl.paMax} PA · PV ${game.state.player.hp}/${game.state.player.maxHp} · ${arme}` + (att ? ` · ${foe.nom} ${foe.pv}/${foe.pvMax} : ` + (pv.raison === 'pas_de_ligne_de_vue' ? 'pas de ligne de vue' : pv.raison === 'hors_portee' ? 'hors de portée' : `${pv.chance} %, ${pv.pa} PA` + (pv.couverture ? `, couvert ${pv.couverture}` : '')) : pv ? (pv.ok ? ` · aller : ${pv.pa} PA` : pv.pa ? ` · trop loin (${pv.pa} PA)` : ' · case fermée') : '') : `Tour de ${u.nom}…`;
-  $('cbt-end').disabled = $('cbt-rendre').disabled = !u.joueur; $('cbt-recharger').disabled = !u.joueur || !A.chargeur || pl.charge >= A.chargeur;
+  const busy=!u.joueur || !!pl.path.length;
+  const mode=TACTIQUES[c.mode];
+  const info=[pl.pa+'/'+pl.paMax+' PA',game.state.player.hp+'/'+game.state.player.maxHp+' PV',arme];
+  if (pl.ebranle) info.push('Panique −'+pl.ebranle+' PA');
+  if (att) {
+    info.push(foe.nom+' '+foe.pv+'/'+foe.pvMax+' PV');
+    if(foe.bras) info.push('Bras blessé');
+    if(foe.jambes) info.push('Boite');
+    if(foe.panique) info.push('Panique');
+    info.push(pv.ok ? mode.nom+' '+pv.chance+' % · '+pv.pa+' PA' : RAISONS[pv.raison]);
+    if(pv.couverture) info.push('Couvert '+pv.couverture);
+    if(pv.ok) info.push(pv.effet);
+    if(pv.ok && pv.confirme) info.push('Confirmer sur la cible');
+  } else if (pv) info.push(pv.ok ? (game.combat.isExit(pv.i,pv.j)?'Fuir':'Aller')+' · '+pv.pa+' PA' : pv.pa ? 'Trop loin · '+pv.pa+' PA' : 'Case fermée');
+  else info.push(c.mode==='direct' ? 'Finir le tour réduit la précision adverse de '+garde(pl.pa)+' pts' : mode.effet);
+  $('cbt-info').textContent = u.joueur ? info.join(' · ') : 'Tour de '+u.nom+(pl.garde?' · Garde −'+pl.garde+' pts':'')+(u.ebranle?' · Panique −'+u.ebranle+' PA':'');
+  $('cbt-mode').textContent = c.mode==='direct'?'Tactique ▴':mode.nom+' ▴';
+  for(const b of $('cbt-choix').children) {
+    const m=b.dataset.mode, t=TACTIQUES[m], prix=m==='intimider'?t.cout:A.pa+t.cout;
+    b.textContent=t.nom+' · '+prix+' PA'+(t.malus?'  −'+t.malus+' pts':'')+' — '+t.effet;
+    b.setAttribute('aria-pressed',String(m===c.mode));
+    b.disabled=busy || (m!=='direct' && prix>pl.pa);
+  }
+  $('cbt-end').textContent='Fin du tour';
+  if (busy) ouvrirTactiques(false);
+  $('cbt-mode').disabled=$('cbt-end').disabled=$('cbt-rendre').disabled=busy;
+  $('cbt-recharger').disabled = busy || !A.chargeur || pl.charge>=A.chargeur || pl.pa<COMBAT.coutRecharger;
 }
 $('act').addEventListener('click', () => nearSpot ? game.useSpot(nearSpot.id) : nearDoor && game.useDoor(nearDoor.id));
 bindPumpAudio(game, $('music'), () => shell?.options.sfx);
@@ -376,6 +422,10 @@ addEventListener('keydown', e => {
   }
   if (game.state.dialogue && !panelOpen && !nml.open && !dialogue.reading() && !e.repeat && /^[1-9]$/.test(k)) { const b = document.querySelector(`#dlg-options button[data-n="${k}"]`); if (b) b.click(); return; }
   if (nml.open) { if (k === 'escape' || k === 'm') { e.preventDefault(); if (!nml.close()) shell.pause(); } return; } // lot 3 : carte régionale au premier plan
+  if(k==='escape' && game.state.combat && !panelOpen) {
+    if (!$('cbt-choix').hidden) { ouvrirTactiques(false); return; }
+    if(game.state.combat.preview?.confirme || game.state.combat.mode!=='direct'){game.combat.setMode('direct');return;}
+  }
   if (k === 'escape') { if (panelOpen) openPanel(panelOpen); else if (game.state.dialogue) dialogue.back(); else shell.pause(); }
   if (k === 'tab' && !panelOpen && !game.state.dialogue) { e.preventDefault(); foldKeys(); return; }
   if (k === 'e' && !panelOpen && !e.repeat && !$('act').hidden) { $('act').click(); return; }

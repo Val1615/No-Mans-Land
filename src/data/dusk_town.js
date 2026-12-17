@@ -106,6 +106,6 @@ export const SPOTS = [
 ];
 export const TRIGGERS = [
   { scene: 'rodeur', location: ['dusk_q1', 'dusk_q2'], if: s => F(s).a_debut && !F(s).a_fini && !F(s).a_rodeur_fait },
-  { scene: 'raid', location: ['dusk_q2'], if: (s, rng) => { const f = F(s); if (!f.a_debut || f.a_fini || f.a_raid_fait || f.a_raid_tire || !f.a_rodeur_fait || f.a_rodeur_paye) return false; // jamais deux bidons perdus
+  { scene: 'raid', location: ['dusk_q2'], if: (s, rng) => { const f = F(s); if (!f.a_debut || f.a_fini || f.a_raid_fait || f.a_raid_tire || !f.a_rodeur_fait || f.a_rodeur_paye || f.combat_rodeur_defaite || f.combat_rodeur_reddition) return false; // jamais deux bidons perdus
       f.a_raid_tire = true; return rng() < ARGENT.raid.chance; } }
 ];

@@ -256,3 +256,126 @@ assert(!inventory(s,ITEMS,'water').includes('data-buy='));
 game.startCombat('rodeur');
 assert(!inventory(s,ITEMS,'fusil').includes('data-equip='));
 console.log('PASS carnet, suivi, portraits selon les rencontres, achats et sac verrouillé en combat');
+
+// Combat tactique : les aperçus ne doivent jamais consommer les jets ou les PA.
+{
+  const c=game.combat;
+  function duel(rng=()=>0) {
+    reset(); game.setRng(rng);
+    s.player.inv={bidon:4,pistolet:1};
+    assert(c.equip('pistolet'));
+    assert(game.startCombat('rodeur').ok);
+    return c.unit('rodeur');
+  }
+  let jets=0;
+  let ennemi=duel(()=>{jets++;return 0;});
+  let me=c.player();
+  const tir=c.previewAttack('rodeur');
+  assert(!c.setMode('inconnu'));
+  assert(c.setMode('jambes'));
+  const vise=c.previewAttack('rodeur');
+  assert.equal(vise.chance,tir.chance-10);
+  assert.equal(vise.pa,tir.pa+1); assert.equal(jets,0);
+  assert(c.attack('rodeur').touche);
+  assert.equal(me.charge,5); assert.equal(me.pa,me.paMax-4);
+  assert(ennemi.jambes);
+  c.setMode('jambes'); assert.equal(c.attack('rodeur').raison,'deja_blesse');
+  assert.equal(me.charge,5); assert.equal(jets,2);
+  assert(c.reachable(ennemi).filter(x=>x.pa>0).every(x=>x.pa>=2));
+  c.endTurn(); assert.equal(me.garde,20); assert(!c.setMode('bras'));
+  for(let i=0;i<100 && s.combat?.phase==='ennemi';i++) game.step(.1);
+  assert.equal(me.garde,0); assert.equal(s.combat.tour,2);
+  ennemi=duel(); me=c.player();
+  c.setMode('bras'); assert(c.attack('rodeur').touche);
+  assert.equal(c.evaluerDe('rodeur','joueur').chance,25);
+  c.setMode('tete'); assert.equal(c.attack('rodeur').degats,8);
+  assert.equal(ennemi.panique,2);
+  c.endTurn();assert.equal(ennemi.pa,ennemi.paMax-2);
+  console.log('PASS visée, blessures, coût de fuite, garde et panique au tour suivant');
+  ennemi=duel(()=>.99); me=c.player();
+  c.setMode('intimider');
+  const normal=c.previewAttack('rodeur').chance;
+  s.character.effects.intimidate=true;
+  assert(c.previewAttack('rodeur').chance>normal);
+  s.character.effects.intimidate=false;
+  assert(!c.attack('rodeur').touche);
+  assert.equal(me.pa,me.paMax-3);assert.equal(me.charge,6);
+  c.setMode('intimider');assert.equal(c.attack('rodeur').raison,'deja_menace');
+  ennemi=duel(); ennemi.arme='defenses';
+  c.setMode('intimider'); assert.equal(c.attack('rodeur').raison,'animal');
+  ennemi.arme='barre';assert(c.attack('rodeur').touche);
+  assert.equal(s.combat,null);assert(s.flags.combat_rodeur_victoire);
+  assert.equal(s.player.inv.bidon,4);
+  console.log('PASS intimidation, trait, refus des bêtes, échec sans relance, victoire sans tir');
+  for(const issue of ['defaite','reddition']) {
+    duel();s.flags.a_debut=true;c.finish(issue);assert.equal(s.player.inv.bidon,3);
+    assert(s.flags.a_rodeur_paye);
+    for(const ancien of [false,true]) {
+      if(ancien) delete s.flags.a_rodeur_paye;
+      assert(!data.TRIGGERS.find(t=>t.scene==='raid').if(s,()=>0));
+      game.ouvrirDialogue('poste');
+      const choix=game.currentNode().options;
+      assert.equal(choix.length,1);assert.match(choix[0].label,/rôdeur/);
+      if(ancien) {const avant=s.player.money;game.choose(choix[0].index);assert.equal(s.player.money,avant+8);}
+      game.closeDialogue();
+    }
+  }
+  console.log('PASS attribution du bidon perdu, pas de double perte, anciennes sauvegardes');
+}
+{
+  // Groupe sur une vraie grille ouverte. Le tireur doit se décaler pour contourner un mur.
+  const {createCombat}=await load('src/core/combat.js');
+  const {ENCOUNTERS}=await load('src/data/combat.js');
+
+  function essai(ennemis,obstacles=[]) {
+    const terrain={free:(i,j)=>!obstacles.some(o=>Math.floor(i/2)===o.x && Math.floor(j/2)===o.z)};
+    const state={location:'terrain',flags:{},player:{x:12.5,z:12.5,hp:30,maxHp:30,inv:{pistolet:1}},character:{ap:8,initiative:12,attrs:{force:6},skills:{armes:90}}};
+    const events=[];
+    const c=createCombat({state,grids:{terrain},emit:e=>events.push(e),rand:()=>0,coverOf:()=>obstacles,act:()=>{}});
+    ENCOUNTERS.essai={ennemis,issues:{}};
+    c.start('essai');
+    return {c,state,events};
+  }
+  const soldat={nom:'Garde',id:'g',pv:14,pa:6,initiative:5,arme:'pistolet',dx:4,dz:0,competences:{armes:60}};
+  const chef={...soldat,id:'chef',dx:2,dz:1,rendSous:.25};
+  let groupe=essai([soldat,chef]);
+  groupe.c.setMode('intimider');groupe.c.attack('g');
+  assert.equal(groupe.c.unit('g').panique,2);
+  assert(groupe.c.unit('chef').actif);
+  groupe=essai([{...soldat,pv:1},chef]);groupe.c.attack('g');
+  assert.equal(groupe.c.unit('chef').panique,2);
+  groupe.c.setMode('intimider');groupe.c.attack('chef');
+  assert.equal(groupe.state.combatLast.issue,'victoire');
+  groupe=essai([{...soldat,pa:7,dx:4}],[{x:14,z:12,w:1,d:1,h:2}]);
+  groupe.c.endTurn();groupe.c.step(.1);
+  assert(groupe.events.some(e=>e.angle));
+  assert(groupe.c.unit('g').pa>=3);
+  delete ENCOUNTERS.essai;
+  console.log('PASS chef de groupe, panique collective et recherche d’un angle de tir');
+}
+{
+  reset(); game.setRng(null);
+  const dedans=(loc,flags={})=>{const snap=game.snapshot();snap.location=loc;snap.player.x=loc==='mara_in'?3.5:5;snap.player.z=6;snap.flags=flags;game.restore(snap,true);};
+  const avance=t=>{for(let k=0;k<t*20;k++)game.step(.05);};
+  dedans('mara_in',{pompe_clinique:true,pompe_pose:true});
+  avance(5);assert.match(s.npcs.bruno.parole,/Vera/);
+  assert(s.npcs.bruno.position.x<3);
+  avance(3);assert.match(s.npcs.mara.parole,/Pleines/);
+  dedans('bar_in');avance(3);
+  const pos=s.npcs.ileana.position;
+  assert(pos.marche && pos.x<8.9);
+  const x=pos.x;
+  assert(game.talkTo('ileana').ok);avance(3);
+  assert.equal(pos.x,x);assert.equal(s.dialogue?.npc,'ileana');
+  assert(!s.npcs.ileana.parole);game.closeDialogue();avance(5);
+  assert(pos.x<x);assert(!('npcs' in game.snapshot()));
+  reset();assert(!s.npcs.ileana.position);
+  dedans('mara_in',{combat_rodeur_fuite:true});
+  avance(5);assert.match(s.npcs.bruno.parole,/cognait/);
+  avance(14);assert(s.vieEntendue.mara_in);
+  const a=game.snapshot();reset();game.restore(a,true);
+  avance(5);assert.match(s.npcs.bruno.parole,/chaussette/);
+  assert(!s.vieEntendue.bar_in);
+  reset();
+  console.log('PASS scène chez Mara, conversation au bar, arrêt et reprise des déplacements');
+}

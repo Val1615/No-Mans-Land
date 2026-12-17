@@ -10,7 +10,7 @@ class TestLoader{load(){return new RealThree.Texture();}}
 const three={...RealThree,WebGLRenderer:TestRenderer,TextureLoader:TestLoader};
 const mod=(exports)=>new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});
 const dependencies={'three':mod(three),'../data/units.js':mod({UNITS}),'../core/grid.js':mod({wallsOf:()=>[]}),'./textures.js?v=editor2':mod({groundTexture:()=>new RealThree.Texture(),margeTexture:()=>new RealThree.Texture(),SKIN:{b:{width:2,height:2}}})};
-for (const path of ['core/niveaux.js','data/vehicules.js']) {
+for (const path of ['core/niveaux.js','data/vehicules.js','data/ambiances.js']) {
   dependencies['../'+path] = new vm.SourceTextModule(fs.readFileSync('src/'+path,'utf8'),{context});
 }
 const source=new vm.SourceTextModule(fs.readFileSync('src/render/view.js','utf8'),{context});await source.link(s=>dependencies[s]);await source.evaluate();

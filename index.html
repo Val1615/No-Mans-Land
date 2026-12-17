@@ -42,7 +42,10 @@
 <div id="zoom" aria-label="Zoom"><button id="zoom-out" type="button" aria-label="Dézoomer" title="Dézoomer (−)">−</button><button id="zoom-in" type="button" aria-label="Zoomer" title="Zoomer (+)">+</button></div>
 <!-- Combat C1 : file d'initiative (haut gauche), PA / PV (bas gauche), actions (bas droite). Rien dans le tiers central. -->
 <div id="cbt" hidden><div id="cbt-file"></div><div id="cbt-res"><div class="lbl">PA</div><div id="cbt-pa"></div><div id="cbt-info" class="muted"></div></div>
-  <div id="cbt-actions"><button id="cbt-recharger">Recharger</button><button id="cbt-end">Fin du tour</button><button id="cbt-rendre">Se rendre</button></div></div>
+  <div id="cbt-actions">
+    <div id="cbt-choix" hidden></div>
+    <button id="cbt-mode" aria-controls="cbt-choix" aria-expanded="false">Tactique</button>
+    <button id="cbt-recharger">Recharger</button><button id="cbt-end">Fin du tour</button><button id="cbt-rendre">Se rendre</button></div></div>
 <section id="panel" hidden aria-label="Carnet de voyage" role="dialog" aria-modal="true">
   <nav id="sections" aria-label="Sections">
     <button data-section="sac">Sac</button><button data-section="journal">Journal</button><button data-section="carte">Carte</button>

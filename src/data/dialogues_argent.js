@@ -31,12 +31,12 @@ export const DIALOGUES_ARGENT = {
     start: { text: 'Un homme sort de derrière l\'épave. Maigre, les lèvres fendues, une barre de fer à la main. Il ne regarde pas ton visage. Il regarde les bidons.', options: [
       { label: 'Poser un bidon par terre et reculer.', action: 'take:bidon;flag:a_rodeur_paye', next: 'cede_eau' },
       { label: 'Le regarder en face. « Recule. »', test: 'volonte:6', pass: 'recule', fail: 'frappe' },
-      { label: 'Lâcher rien et courir.', next: 'fuite' } ] },
+      { label: 'Courir avec les quatre bidons.', next: 'fuite' } ] },
     recule: { text: 'Il hésite. Tu n\'as pas bougé d\'un centimètre. Il crache dans le sable et repart vers les ruines, sans se presser, pour sauver la face.', options: [
       { label: 'Continuer.', action: 'flag:a_rodeur_fait', next: 'end' } ] },
-    frappe: { text: 'Ta voix tremble sur le dernier mot. Il l\'entend. La barre te prend à l\'épaule. Tu te relèves, il est déjà loin, et tes bidons sont toujours là. Il voulait seulement te faire mal.', options: [
+    frappe: { text: 'Ta voix tremble. La barre te prend à l’épaule. Un bidon roule entre tes pieds. Il avance pour le ramasser.', options: [
       { label: 'Ramasser les bidons.', action: 'hurt:5;flag:combat_rodeur;combat:rodeur', next: 'end' } ] },
-    fuite: { text: 'Tu cours avec quatre bidons qui cognent. Il te rattrape au coin, te bouscule contre un mur, puis renonce : il n\'a plus de souffle non plus.', options: [
+    fuite: { text: 'Au coin de la rue, une sangle s’accroche à l’épave. Tu tombes sur le genou. Le type arrive en boitant, lui aussi.', options: [
       { label: 'Repartir en boitant.', action: 'hurt:3;flag:combat_rodeur;combat:rodeur', next: 'end' } ] },
     cede_eau: { text: 'Il prend le bidon à deux mains, boit tout de suite, la moitié lui coule dans le cou. Il ne dit pas merci.', options: [
       { label: 'Continuer.', action: 'flag:a_rodeur_fait', next: 'end' } ] }
@@ -56,8 +56,8 @@ export const DIALOGUES_ARGENT = {
   poste: {
     start: { text: 'Une voix basse, derrière les sacs : « C\'est Sol qui t\'envoie ? Pose-les contre le mur et recule de trois pas. »', options: [
       { label: 'Poser les quatre bidons.', if: 'inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;take:bidon;gain:12;flag:a_fini', next: 'merci' },
-      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: 'inv:bidon<=3&a_rodeur_paye', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
-      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: 'inv:bidon<=3&!a_rodeur_paye', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
+      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: 'inv:bidon<=3&a_rodeur_paye|inv:bidon<=3&combat_rodeur_defaite|inv:bidon<=3&combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
+      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: 'inv:bidon<=3&!a_rodeur_paye&!combat_rodeur_defaite&!combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
       { label: 'En poser trois. Garder le dernier pour moi.', if: 'inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;gain:8;give:water;flag:a_fini;flag:a_garde', next: 'compte' } ] },
     merci: { text: 'Une main passe entre deux sacs et laisse des billets roulés sur le rebord. Douze. « Dis à Sol que la petite va mieux. »', options: [
       { label: 'Je lui dirai.', next: 'end' } ] },

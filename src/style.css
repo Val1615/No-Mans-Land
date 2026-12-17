@@ -206,6 +206,17 @@ body.combat #zoom,body.combat .wlabel:is(.junction,.exit,.edge){display:none}
 #cbt-res{max-width:min(55vw,600px)}
 @media(max-width:700px){#cbt-res{max-width:90vw;bottom:calc(74px + var(--bas))}#cbt-file{max-width:90vw;flex-wrap:wrap}}
 
+#cbt-choix{position:absolute;right:0;bottom:calc(100% + 6px);display:grid;width:min(385px,92vw);max-height:54dvh;overflow:auto;touch-action:pan-y;background:#121216;pointer-events:auto}
+#cbt-choix button{border-bottom:var(--trait);min-height:44px}
+#cbt-choix [aria-pressed=true]{color:#141416;background:var(--ivoire)}
+@media(max-width:600px){
+ #cbt-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+ #cbt-actions button{padding:4px;font-size:12px;min-height:52px;text-align:center}
+ #cbt-actions #cbt-choix button{text-align:left;padding-left:9px}
+ #cbt-res{padding:7px 10px}
+ #cbt-info{font-size:12px}
+ body:has(#cbt-choix:not([hidden])) #cbt-res{visibility:hidden}
+}
 /* Cartographie et trajet */
 .smap-sub{margin:-4px 0 6px}
 .smap-body{display:flex;gap:8px;align-items:flex-start}
@@ -483,3 +494,4 @@ body.contrast :is(#dialogue,#panel,#hud,#obj,#msg,#locbox,#creation .cr-col){bac
  #panel-body .map{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
  .q{padding:8px;font-size:13px;overflow-wrap:anywhere}
 }
+.wlabel.npc.parle{padding:7px 11px;background:#100f13ee;color:#fff4df;max-width:min(290px,66vw);white-space:normal;line-height:1.38;font-size:14px;font-weight:400}

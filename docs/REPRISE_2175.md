@@ -21,7 +21,9 @@ C’est la piste à retenir de la référence à Fallout 2. Écrire d’abord ce
 
 ### Interface et règles de jeu
 
-- **Dialogues.** La direction ambre de la maquette reste en place. Le bandeau conserve le nom et le lieu. Le mode défilant permet de terminer la réplique avant de répondre. Les mouvements réduits donnent le texte immédiatement. La relecture conserve au maximum 60 entrées pendant la conversation. Les réponses périmées et les raccourcis derrière la relecture sont bloqués.
+Voir également [les essais de combat et de vie de quartier](ESSAI_TACTIQUE.md).
+
+- **Dialogues.** Le bandeau conserve le nom et le lieu. Le mode défilant permet de terminer la réplique avant de répondre. Les mouvements réduits donnent le texte immédiatement. La relecture conserve au maximum 60 entrées pendant la conversation. Les réponses périmées et les raccourcis derrière la relecture sont bloqués.
 - **Journal.** Le joueur choisit l’affaire à suivre. L’interface montre la prochaine action et ce qui a déjà été fait. Le choix survit au chargement. Les affaires terminées se replient et le suivi passe à la suivante. La carte de Dusk indique aussi le quartier depuis un intérieur relié à la rue.
 - **Combat.** Dans le sac, quand on possède une arme, on peut préparer le prochain engagement à mains nues ou choisir une arme disponible. Coût en PA, dégâts, portée utile et capacité viennent des mêmes données que le combat. Si l’arme a été vendue, le choix automatique prend le relais. Aucun changement d’arme en plein tour.
 - **Écriture de Steel.** Les 73 réponses « Et sinon ? » ont été remplacées dans les échanges de 65 interlocuteurs de Mega-Line, Fréquence Strip, Pulse Plaza, Steel Arena, China Lake et du Dôme. Il s’agit surtout de questions propres à chaque métier, lieu ou incident. Le Dôme conserve ses conditions d’accès. Les nouvelles branches les plus développées sont à La Pompe et à Pulse Plaza.

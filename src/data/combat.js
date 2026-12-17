@@ -43,15 +43,30 @@ export const ENCOUNTERS = {
     issues: {
       victoire: 'flag:a_rodeur_fait',                // il détale ; les bidons restent
       fuite: 'flag:a_rodeur_fait',                   // tu as couru jusqu'au bout de la rue
-      reddition: 'take:bidon;flag:a_rodeur_fait',    // tu lâches un bidon
-      defaite: 'take:bidon;flag:a_rodeur_fait',      // tu te réveilles dans le sable, un bidon en moins (jamais de mort au lot C1)
+      reddition: 'take:bidon;flag:a_rodeur_fait;flag:a_rodeur_paye',    // tu lâches un bidon
+      defaite: 'take:bidon;flag:a_rodeur_fait;flag:a_rodeur_paye',      // tu te réveilles dans le sable, un bidon en moins (jamais de mort au lot C1)
     },
     textes: {
-      debut: 'Le rôdeur revient, la barre levée. COMBAT.',
+      debut: 'Il empoigne la barre à deux mains. Les bidons sont derrière toi.',
+      intimidation: 'Il lâche la barre. « Ben crève de soif avec, alors. » Tu gardes les bidons.',
       victoire: 'Il recule, crache, et file vers les ruines.',
       fuite: 'Tu cours jusqu\u2019au bout de la rue. Il ne suit pas.',
       reddition: 'Tu poses un bidon par terre. Il le ramasse et s\u2019en va.',
       defaite: 'Le sable. Le ciel. Il manque un bidon.',
     },
   },
+};
+
+// Les coûts sont en PA, les malus en points de pourcentage. Une visée ne cumule
+// jamais deux blessures sur la même zone. Les blessures durent un affrontement.
+export const TACTIQUES = {
+  direct: { nom: 'Direct', cout: 0, malus: 0, effet: 'Dégâts normaux' },
+  jambes: { nom: 'Jambes', cout: 1, malus: 10, effet: '+1 PA par pas adverse' },
+  bras: { nom: 'Bras', cout: 1, malus: 15, effet: 'Précision adverse −20 pts' },
+  tete: { nom: 'Tête', cout: 1, malus: 30, effet: 'Dégâts doublés' },
+  intimider: { nom: 'Intimider', cout: 3, portee: 6, effet: 'Ébranler, ou faire fuir une cible affaiblie' }
+};
+export const MORALE = {
+  gardeParPA: 5, gardeMax: 20, precisionBras: 20, pasBlesse: 2,
+  volonte: 5, bonusGueule: 2, seuilRepli: 0.5, multiplicateurTete: 2
 };
