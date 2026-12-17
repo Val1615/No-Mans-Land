@@ -1,6 +1,6 @@
 // Combat C1 + C2 : machine à états pure (aucune dépendance au rendu). Voir src/data/combat.js et docs/design/COMBAT.md.
 // state.combat = { id, phase: 'joueur'|'ennemi'|'fin', tour, ordre, actif, units, zone, issue } ; jamais sauvegardé (snapshot l'ignore).
-import { COMBAT, ENCOUNTERS, ARMES, ORDRE_ARMES } from '../data/combat.js';
+import { COMBAT, ENCOUNTERS, ARMES, ORDRE_ARMES, openingWeapon } from '../data/combat.js';
 import { UNITS } from '../data/units.js';
 
 export function createCombat(ctx) { // ctx = { state, grids, emit, act }
@@ -60,7 +60,7 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     state.combat = { id, phase: 'joueur', tour: 1, actif: 0, issue: null, preview: null, zone: { i0: ci - R, i1: ci + R, j0: cj - R, j1: cj + R }, units: [] };
     const ch = state.character || {};
     const pu = { id: 'joueur', nom: ch.name || 'Toi', joueur: true, actif: true, i: pi, j: pj, x: pi + 0.5, z: pj + 0.5, path: [], paMax: ch.ap || 5, pa: ch.ap || 5, initiative: ch.initiative ?? 5 };
-    pu.arme = ORDRE_ARMES.find(k => (state.player.inv?.[k] || 0) > 0) || 'mains'; pu.charge = ARMES[pu.arme].chargeur ?? null; // C2 : meilleure arme du Sac
+    pu.arme = openingWeapon(p); pu.charge = ARMES[pu.arme].chargeur ?? null;
     if (!cellFree(pi, pj)) { const f = nearestFree(pi, pj); if (f) Object.assign(pu, { i: f[0], j: f[1], x: f[0] + 0.5, z: f[1] + 0.5 }); }
     state.combat.units.push(pu);
     // ennemis : e.si (condition de présence, ex. Pibe parti), e.x/e.z (position absolue sur la scène) sinon e.dx/e.dz (relative au joueur),
@@ -196,5 +196,12 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
   }
   // cases de la zone hors de la carte (vide) : doit rester vide
   function horsCarte() { const c = C(); if (!c) return null; const g = sub(), out = []; for (let i = c.zone.i0; i <= c.zone.i1; i++) for (let j = c.zone.j0; j <= c.zone.j1; j++) if (i < 0 || j < 0 || 2 * i + 1 >= g.w || 2 * j + 1 >= g.d) out.push([i, j]); return out; }
-  return { previewAttack, attack, reload, evaluer: id => C() && evaluer(player(), unit(id)), evaluerDe: (a, b) => C() && evaluer(unit(a), unit(b)), visee: (a, b) => visee(a, b), hauteur, unit, armeDe, horsCarte, start, previewTo, moveTo, endTurn, surrender, step, reachable, path: (i, j) => C() && path(player(), i, j), cellFree, oublierCouverture, isExit: (i, j) => C() && isExit(i, j), player, actif, finish };
+  // Un changement en plein tour permettrait de réinitialiser le chargeur gratuitement.
+  function equip(id) {
+    if (state.combat || state.combatPending) return false;
+    if (id !== '' && id !== 'mains' && !(ORDRE_ARMES.includes(id) && state.player.inv[id] > 0)) return false;
+    state.player.preferredWeapon = id || null;
+    return true;
+  }
+  return { equip, previewAttack, attack, reload, evaluer: id => C() && evaluer(player(), unit(id)), evaluerDe: (a, b) => C() && evaluer(unit(a), unit(b)), visee: (a, b) => visee(a, b), hauteur, unit, armeDe, horsCarte, start, previewTo, moveTo, endTurn, surrender, step, reachable, path: (i, j) => C() && path(player(), i, j), cellFree, oublierCouverture, isExit: (i, j) => C() && isExit(i, j), player, actif, finish };
 }

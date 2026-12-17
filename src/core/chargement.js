@@ -1,6 +1,6 @@
 // Chargement par lieu (optimisation du lancement, 12/11) : au lieu de charger toutes les images du catalogue (bâtiments, intérieurs,
 // sols, décors de tous les quartiers de Steel) avant de pouvoir jouer, on charge d'abord celles du lieu où le joueur entre,
-// puis le reste en arrière-plan, sans bloquer. Les fichiers ne sont jamais transformés : mêmes URL, mêmes images (SKIN).
+// puis les voisins en arrière-plan, sans bloquer. Les fichiers ne sont jamais transformés : mêmes URL, mêmes images (SKIN).
 import { SKIN } from '../render/textures.js?v=editor2';
 import { VUES_VEHICULES } from '../data/vehicules.js';
 import { SOLS_BASE, SOLS_GENERES } from './catalogue.js';
@@ -40,10 +40,10 @@ export function clesDuLieu(world, locId, urls, entree = () => null) {
   return [...out];
 }
 
-// Chargeur : une image par clé, jamais deux fois. Priorité au lieu demandé ; le reste passe ensuite, 6 à la fois.
+// Chargeur : une image par clé, jamais deux fois. Priorité au lieu demandé ; les sorties directes passent ensuite, trois à la fois.
 export function createChargeur({ world, urls, entree }) {
   const enCours = new Map(), lieux = new Map(), ecoute = new Set();
-  let fond = null, fondArret = false;
+  let fond = null, source, generation = 0;
   const une = k => {
     if (SKIN[k]) return Promise.resolve(true);
     if (enCours.has(k)) return enCours.get(k);
@@ -63,28 +63,31 @@ export function createChargeur({ world, urls, entree }) {
     return l.p;
   }
   const pret = id => cles(id).pret || cles(id).cles.every(k => SKIN[k]) && (cles(id).pret = true);
-  // Arrière-plan : tout le reste du catalogue, lieu par lieu (les sorties du lieu courant d'abord), sans bloquer le jeu.
+  // Un changement de secteur abandonne la file précédente. Les transferts déjà en vol
+  // restent mutualisés avec le chargement prioritaire. Aucun voisin spéculatif en économiseur.
   function arrierePlan(depuis) {
-    if (fond) return fond;
-    const ordre = [], vu = new Set();
-    const pousse = id => { if (id && !vu.has(id) && world.LOCATIONS[id]) { vu.add(id); ordre.push(id); } };
-    pousse(depuis);
-    const parId = new Map((world.DOORS || []).map(d => [d.id, d]));
-    for (const d of world.DOORS || []) if (d.location === depuis && d.target) pousse(d.target.location || parId.get(d.target.doorId)?.location); // lieux voisins d'abord
-    for (const id of Object.keys(world.LOCATIONS)) pousse(id);
-    const reste = []; for (const id of ordre) for (const k of cles(id).cles) reste.push(k);
-    for (const k of Object.keys(urls)) reste.push(k); // le catalogue entier finit chargé, comme avant
-    const file = [...new Set(reste)].filter(k => !SKIN[k]);
-    fond = new Promise(fin => {
-      let actifs = 0;
-      const suivant = () => {
-        if (fondArret) return;
-        while (actifs < 6 && file.length) { const k = file.shift(); if (SKIN[k]) continue; actifs++; une(k).then(() => { actifs--; if (!file.length && !actifs) fin(); else suivant(); }); }
-        if (!file.length && !actifs) fin();
-      };
-      suivant();
-    });
-    return fond;
+    if (source === depuis) return fond;
+    source = depuis;
+    const token = ++generation;
+    if (globalThis.navigator?.connection?.saveData) return fond = Promise.resolve();
+    const doors = new Map((world.DOORS || []).map(d => [d.id, d]));
+    const needed = new Set();
+    for (const d of doors.values()) {
+      if (d.location !== depuis || !d.target) continue;
+      const dest = d.target.location || doors.get(d.target.doorId)?.location;
+      if (dest && dest !== depuis && world.LOCATIONS[dest]) {
+        for (const k of cles(dest).cles) if (!SKIN[k]) needed.add(k);
+      }
+    }
+    const queue = needed.values();
+    async function worker() {
+      while (token === generation) {
+        const job = queue.next();
+        if (job.done) return;
+        await une(job.value);
+      }
+    }
+    return fond = Promise.all([worker(), worker(), worker()]);
   }
   return { lieu, pret, arrierePlan, cles: id => cles(id).cles.slice(), charge: k => !!SKIN[k] };
 }

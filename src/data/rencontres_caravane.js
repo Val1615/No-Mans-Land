@@ -76,7 +76,7 @@ export const DIALOGUES_CARAVANE = {
       { label: '« Un carnet de livreur. »', if: 'inv:carnet_chauffeur>=1', next: 'carnet' },
       { label: '« Un cric de camion. »', if: 'inv:cric>=1', next: 'cric' },
       { label: '« C\u2019est tout. »', next: 'start' } ] },
-    carnet: { text: '(Elle lit, lèvres serrées.) « "Ne s\u2019arrêter pour personne." C\u2019est Benito, il roule pour Anselme. Il s\u2019est arrêté quand même, hein ? Garde-le, Anselme voudra savoir. Benito est passé ici à pied il y a trois jours, vers la douane. Vivant, et très en colère. »', options: [{ label: '…', next: 'achat' }] },
+    carnet: { enter: 'flag:benito_temoignage', text: '(Elle lit, lèvres serrées.) « "Ne s\u2019arrêter pour personne." C\u2019est Benito, il roule pour Anselme. Il s\u2019est arrêté quand même, hein ? Garde-le, Anselme voudra savoir. Benito est passé ici à pied il y a trois jours, vers la douane. Vivant, et très en colère. »', options: [{ label: '…', next: 'achat' }] },
     cric: { text: '« Ciro te l\u2019arracherait des mains. Va le lui montrer avant de me le vendre : il en a plus besoin que moi. »', options: [{ label: '…', next: 'achat' }] },
     remise: { text: '« Tu comptes comme ma mère. Bon : un dollar de moins sur tout, quatre sur le pistolet. »', enter: 'flag:car_remise;flag:car_troc', options: [{ label: '…', next: 'vente' }] },
     remise_moitie: { text: '« Un dollar de moins sur l\u2019eau, et c\u2019est parce que tu as de beaux yeux. »', enter: 'flag:car_remise_eau;flag:car_troc', options: [{ label: '…', next: 'vente' }] },

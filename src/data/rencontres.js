@@ -13,7 +13,7 @@ const D = (id, sprite, x, z, w, d, extra = {}) => ({ id, label: '', sprite, x, z
 export const RENCONTRES_FREQUENCE = 1;
 
 export const ITEMS_RENCONTRES = {
-  carnet_chauffeur: { name: 'Carnet du chauffeur' }, // lore : « Livraison Anselme, Dusk-Town : 12 bidons filtrés… »
+  carnet_chauffeur: { name: 'Carnet du chauffeur', detail: 'Dernière livraison pour Anselme à Dusk-Town. Douze bidons filtrés.' }, // lore : « Livraison Anselme, Dusk-Town : 12 bidons filtrés… »
   ...ITEMS_CARAVANE, ...ITEMS_VERRIERS, fusil: { name: 'Fusil' }, pistolet: { name: 'Pistolet' }, poignard: { name: 'Poignard' }, barre: { name: 'Barre de fer' }, // armes du combat (data/combat.js ARMES) gardées au Sac
 };
 

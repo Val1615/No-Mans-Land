@@ -112,20 +112,20 @@ export const NPCS_CHINA = [ // positions corrigées d'après CHINA_LAKE.md (Rég
   { id: 'cl_yu', name: 'Yu', sprite: 'gen_cl_yu', location: 'filets_in', x: 4, z: 3, faceTo: [5, 8], dialogue: 'cl_yu' },
 ];
 // Répliques et services de base [inventé, d'après la DA : marchandage à voix basse, l'étranger dévisagé]. Prix en crédits. Aucune quête, aucun achat d'objet (lot 4).
-const D = (t1, t2, svc = []) => ({ start: { text: t1, options: [ ...svc, { label: 'Et sinon ?', next: 'b' }, { label: 'Au revoir.', next: 'end' } ] },
+const D = (question, t1, t2, svc = []) => ({ start: { text: t1, options: [ ...svc, { label: question, next: 'b' }, { label: 'Au revoir.', next: 'end' } ] },
   b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] },
   servi: { text: 'Mange. Et ne parle pas trop fort.', options: [ { label: 'Merci.', next: 'end' } ] },
   pauvre: { text: 'Pas de crédits, pas d\u2019affaire.', options: [ { label: 'Au revoir.', next: 'end' } ] } });
 export const DIALOGUES_CHINA = {
-  cl_shen: D('Shen. Je lis les puces que personne ne doit lire. Pas ce soir : j\u2019ai les mains dans l\u2019eau.', 'Le lac garde tout. Les puces, les armes, les types qui parlaient trop.'),
-  cl_m_nord: D('Implants « garantis ». Garantis quoi ? Garantis vendus.', 'Les puces viennent d\u2019IO. Enfin, elles en venaient.'),
-  cl_m_est: D('Tu regardes ou tu achètes ? Ici on ne regarde pas longtemps.', 'Sans numéro, sans histoire. Comme toi, on dirait.'),
-  cl_m_sud: D('Un nom, une photo, un tampon. Le tampon, c\u2019est le plus cher.', 'Le Bureau des Emplacements vend des places. Moi je vends des gens.'),
-  cl_m_ouest: D('Stimulants, calmants, antibiotiques coupés à peine. Tu as mal où ?', 'Chez Lau c\u2019est propre. Ici c\u2019est ouvert la nuit. Ici c\u2019est toujours la nuit.'),
-  cl_tech: D('Pose ça là. Non, pas là, là. Tout ce qui a un circuit, je l\u2019ouvre.', 'Un jour je trouverai l\u2019ordinateur d\u2019avant. En attendant je répare des radios.'),
-  cl_zhou: D('Assieds-toi. Le thé est offert. Le reste, rien ne l\u2019est.', 'Asia-Ground paie son loyer. China Lake garde ses comptes. Chacun sa place.'),
-  cl_main: D('…', 'Madame Zhou parle. Nous, on écoute.'),
-  cl_serveur: D('Une table ? Bol du jour, cinq crédits.', 'En haut, c\u2019est privé. Les marches aussi.', [{ label: 'Le bol du jour (5 cr).', action: 'paycr:5;give:meal', next: 'servi' }]),
-  cl_lo: D('Les câbles, je les ai tendus moi-même, il y a trente ans. Les lanternes aussi.', 'Le lac était propre, avant. Personne ne me croit.'),
-  cl_yu: D('Ferme la porte, l\u2019humidité rentre. Tu cherches quelque chose qu\u2019on a repêché ?', 'Tout ce qui tombe dans le lac finit chez moi. Presque tout.'),
+  cl_shen: D('Combien de puces ça fait, au fond de l’eau ?', 'Shen. Je lis les puces que personne ne doit lire. Pas ce soir : j\u2019ai les mains dans l\u2019eau.', 'Le lac garde tout. Les puces, les armes, les types qui parlaient trop.'),
+  cl_m_nord: D('À qui tu les achètes ?', 'Implants « garantis ». Garantis quoi ? Garantis vendus.', 'À un type d’IO. Il me les livre encore tièdes.'),
+  cl_m_est: D('Je peux au moins vérifier le numéro de série ?', 'Tu regardes ou tu achètes ? Ici on ne regarde pas longtemps.', 'Sans numéro, sans histoire. Comme toi, on dirait.'),
+  cl_m_sud: D('Avec ça, je peux obtenir un logement ?', 'Un nom, une photo, un tampon. Le tampon, c\u2019est le plus cher.', 'Le Bureau des Emplacements vend des places. Moi je vends des gens.'),
+  cl_m_ouest: D('J’ai surtout envie de garder mes deux reins. Pourquoi je n’irais pas chez Lau ?', 'Stimulants, calmants, antibiotiques coupés à peine. Tu as mal où ?', 'Chez Lau c\u2019est propre. Ici c\u2019est ouvert la nuit. Ici c\u2019est toujours la nuit.'),
+  cl_tech: D('C’est quoi, la plus belle pièce que tu aies ouverte ?', 'Pose ça là. Non, pas là, là. Tout ce qui a un circuit, je l\u2019ouvre.', 'Un jour je trouverai l\u2019ordinateur d\u2019avant. En attendant je répare des radios.'),
+  cl_zhou: D('Jusqu’où vont vos affaires, madame Zhou ?', 'Assieds-toi. Le thé est offert. Le reste, rien ne l\u2019est.', 'Asia-Ground paie son loyer. China Lake garde ses comptes. Chacun sa place.'),
+  cl_main: D('On peut savoir ce que tu surveilles ?', '…', 'Madame Zhou parle. Nous, on écoute.'),
+  cl_serveur: D('Je peux prendre mon bol à l’étage ?', 'Une table ? Bol du jour, cinq crédits.', 'En haut, c\u2019est privé. Les marches aussi.', [{ label: 'Le bol du jour (5 cr).', action: 'paycr:5;give:meal', next: 'servi' }]),
+  cl_lo: D('Il ressemblait à quoi, le lac, à l’époque ?', 'Les câbles, je les ai tendus moi-même, il y a trente ans. Les lanternes aussi.', 'Le lac était propre, avant. Personne ne me croit.'),
+  cl_yu: D('Si j’ai perdu quelque chose dans l’eau, j’ai combien de temps pour le récupérer ?', 'Ferme la porte, l\u2019humidité rentre. Tu cherches quelque chose qu\u2019on a repêché ?', 'Tout ce qui tombe dans le lac finit chez moi. Presque tout.'),
 };

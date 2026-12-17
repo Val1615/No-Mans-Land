@@ -58,23 +58,23 @@ export const NPCS_DOME = [ // positions de la fiche, décalées hors du mobilier
   { id: 'df_pia', name: 'Pia', sprite: 'gen_df_pia', location: 'steel_dome', x: 22, z: 7, faceTo: [15, 4], dialogue: 'df_pia' },
   { id: 'df_ruben', name: 'Ruben', sprite: 'gen_df_ruben', location: 'steel_dome', x: 15.8, z: 27.2, faceTo: [15, 30], dialogue: 'df_ruben' },
   { id: 'df_helene', name: 'Hélène', sprite: 'gen_df_helene', location: 'steel_dome', x: 8.6, z: 27.4, faceTo: [12, 27], dialogue: 'df_helene' },
-  { id: 'df_theo', name: 'Théo', sprite: 'gen_df_foule_a', location: 'steel_dome', x: 8, z: 9.6, faceTo: [15, 4], dialogue: 'df_theo' },
-  { id: 'df_maelle', name: 'Maëlle', sprite: 'gen_df_foule_b', location: 'steel_dome', x: 10, z: 12, faceTo: [15, 4], dialogue: 'df_maelle' },
+  { id: 'df_theo', illustration: 'steel/dome_frequence/gen_df_foule_a.webp', name: 'Théo', sprite: 'gen_df_foule_a', location: 'steel_dome', x: 8, z: 9.6, faceTo: [15, 4], dialogue: 'df_theo' },
+  { id: 'df_maelle', illustration: 'steel/dome_frequence/gen_df_foule_b.webp', name: 'Maëlle', sprite: 'gen_df_foule_b', location: 'steel_dome', x: 10, z: 12, faceTo: [15, 4], dialogue: 'df_maelle' },
   { id: 'df_gardien', name: 'Le Gardien des balcons', sprite: 'gen_df_gardien', location: 'steel_dome', x: 3.6, z: 19.6, faceTo: [10, 14], dialogue: 'df_gardien' },
 ];
-const D = (t1, t2) => ({ start: { text: t1, options: [ { label: 'Et sinon ?', next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
+const D = (question, t1, t2) => ({ start: { text: t1, options: [ { label: question, next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
 const D1 = t1 => ({ start: { text: t1, options: [ { label: 'Au revoir.', next: 'end' } ] } });
 export const DIALOGUES_DOME = {
-  df_varenne: D('Ici, nous ne faisons pas de bruit. Nous faisons de la musique validée.', 'Le 11, la salle était pleine à cent deux pour cent. Les deux pour cent restants, c\u2019était la sécurité qui chantait.'),
-  df_octave: D('On refait les balances tous les soirs, même quand il n\u2019y a personne. La salle doit sonner comme sur l\u2019enregistrement.', 'Les voix sur l\u2019écran sont parfaites. Ce sont les applaudissements qui me demandent le plus de travail.'),
-  df_jade: D('Le cocktail du moment s\u2019appelle HeartSync. Il a le même goût que le précédent, mais en violet.', 'Les gens viennent ici pour dire qu\u2019ils sont venus. Ils regardent l\u2019écran plus que la scène.'),
-  df_nils: D('J\u2019ai un ticket pour chaque manteau. Pour les gens, on n\u2019a pas de ticket.', 'Une fois, quelqu\u2019un a oublié une veste ici, avec un badge du groupe dedans. Le lendemain, la veste avait disparu, et le badge aussi.'),
+  df_varenne: D('Combien de personnes vous faites entrer là-dedans ?', 'Ici, nous ne faisons pas de bruit. Nous faisons de la musique validée.', 'Le 11, la salle était pleine à cent deux pour cent. Les deux pour cent restants, c\u2019était la sécurité qui chantait.'),
+  df_octave: D('Qu’est-ce qui prend le plus de temps à régler ?', 'On refait les balances tous les soirs, même quand il n\u2019y a personne. La salle doit sonner comme sur l\u2019enregistrement.', 'Les voix sur l\u2019écran sont parfaites. Ce sont les applaudissements qui me demandent le plus de travail.'),
+  df_jade: D('Tu crois qu’ils verraient la différence si tu leur servais de l’eau ?', 'Le cocktail du moment s\u2019appelle HeartSync. Il a le même goût que le précédent, mais en violet.', 'Les gens viennent ici pour dire qu\u2019ils sont venus. Ils regardent l\u2019écran plus que la scène.'),
+  df_nils: D('Quelqu’un a déjà laissé un truc intéressant dans ses poches ?', 'J\u2019ai un ticket pour chaque manteau. Pour les gens, on n\u2019a pas de ticket.', 'Une fois, quelqu\u2019un a oublié une veste ici, avec un badge du groupe dedans. Le lendemain, la veste avait disparu, et le badge aussi.'),
   df_pia: D1('Je règle les lumières pour une scène qui joue surtout sur écran. Mes projecteurs éclairent des gens qui ne sont pas là.'),
-  df_ruben: D('Le Dôme est fermé ce soir. Il est fermé presque tous les soirs. C\u2019est ce qui le rend désirable.', 'Vous étiez déjà venu hier. La borne s\u2019en souvient, moi aussi.'),
-  df_helene: D('J\u2019écris sur leurs disques depuis le début. Je n\u2019ai jamais réussi à savoir qui écrit vraiment les paroles.', 'Le meilleur morceau de l\u2019album, c\u2019est celui qu\u2019on ne passe jamais ici. Devine lequel.'),
-  df_theo: D('J\u2019ai pris une place au premier rang. Je regarde quand même l\u2019écran, on voit mieux leurs visages.', 'Tous les soirs, le même concert, à la seconde près. Moi, c\u2019est ça qui me rassure.'),
-  df_maelle: D('Ma robe est assortie à l\u2019écran de Tron. Si la caméra de la salle passe par ici, je serai prête.', 'On dit qu\u2019ils ne viennent jamais en vrai. Moi, je garde mon billet au cas où.'),
-  df_gardien: D('Avant, ça s\u2019appelait la Rotonde. On y jouait de l\u2019orgue. L\u2019orgue est toujours sous la scène, personne n\u2019a pensé à l\u2019enlever.', 'Le dôme ne laisse pas passer le ciel. Il le montre. Ce n\u2019est pas pareil.'),
+  df_ruben: D('Hier vous m’avez dit de revenir ce soir.', 'Le Dôme est fermé ce soir. Il est fermé presque tous les soirs. C\u2019est ce qui le rend désirable.', 'Vous étiez déjà venu hier. La borne s\u2019en souvient, moi aussi.'),
+  df_helene: D('Tu me conseillerais quoi pour commencer ?', 'J\u2019écris sur leurs disques depuis le début. Je n\u2019ai jamais réussi à savoir qui écrit vraiment les paroles.', 'Le meilleur morceau de l\u2019album, c\u2019est celui qu\u2019on ne passe jamais ici. Devine lequel.'),
+  df_theo: D('Ça te gêne pas de connaître la fin ?', 'J\u2019ai pris une place au premier rang. Je regarde quand même l\u2019écran, on voit mieux leurs visages.', 'Tous les soirs, le même concert, à la seconde près. Moi, c\u2019est ça qui me rassure.'),
+  df_maelle: D('Tu crois qu’un soir ils vont descendre de l’écran ?', 'Ma robe est assortie à l\u2019écran de Tron. Si la caméra de la salle passe par ici, je serai prête.', 'On dit qu\u2019ils ne viennent jamais en vrai. Moi, je garde mon billet au cas où.'),
+  df_gardien: D('On voit encore les étoiles à travers la verrière ?', 'Avant, ça s\u2019appelait la Rotonde. On y jouait de l\u2019orgue. L\u2019orgue est toujours sous la scène, personne n\u2019a pensé à l\u2019enlever.', 'Le dôme ne laisse pas passer le ciel. Il le montre. Ce n\u2019est pas pareil.'),
 };
 // Écrans de façade sur c_tour (steel_center) : comptent dans le budget mobile de Center-Town
 export const FACADE_DOME = [ENS('c_e_vibes', 'df_ens_facade_vibes', 19.5, 13.2, 3.2), ENS('c_e_tron', 'df_ens_facade_tron', 28.5, 13.2, 3.2)];

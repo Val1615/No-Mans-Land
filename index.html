@@ -44,11 +44,14 @@
 <div id="cbt" hidden><div id="cbt-file" class="rp"></div><div id="cbt-res" class="rp"><div class="lbl">PA</div><div id="cbt-pa"></div><div id="cbt-info" class="muted"></div></div>
   <div id="cbt-actions"><button id="cbt-recharger" class="rp">Recharger</button><button id="cbt-end" class="rp">Fin du tour</button><button id="cbt-rendre" class="rp">Se rendre</button></div></div>
 <section id="panel" class="rp" hidden><button id="panel-close" aria-label="Fermer">×</button><div id="panel-body"></div></section>
-<div id="dialogue" class="rp" hidden role="dialog" aria-modal="false">
-  <div class="who"><img id="dlg-portrait" alt=""><div id="dlg-name"></div></div>
+<div id="dialogue" class="rp" hidden role="dialog" aria-modal="false" aria-labelledby="dlg-name">
+  <div class="who"><img id="dlg-portrait" alt=""><div class="dlg-heading"><div id="dlg-place"></div><div id="dlg-name"></div></div>
+    <button id="dlg-recall" aria-controls="dlg-log" aria-expanded="false">Relire</button>
+    <button id="dlg-close" aria-label="Fermer">×</button>
+  </div>
+  <div id="dlg-log" hidden></div>
   <p id="dlg-text"></p>
   <div id="dlg-options"></div>
-  <button id="dlg-close" aria-label="Fermer">×</button>
 </div>
 <!-- v10 lot 1 : menu principal / pause, sauvegardes, options -->
 <div id="menu" class="term booting b-off t-attend">

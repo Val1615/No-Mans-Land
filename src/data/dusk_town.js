@@ -1,3 +1,4 @@
+import { POMPE_SCENE, POMPE_SPOTS } from './pompe.js';
 // v7 : Dusk-Town entière. Quatre quartiers reliés à pied par leurs bouts de rue. Voir docs/quartiers/DUSK_TOWN_PLAN.md.
 // Q1 La Pompe (centre, inchangé hors passage est) ; Q2 Le Transit (est) ; Q3 Le Scellé (nord) ; Q4 Les Sables (sud).
 import * as Q1 from './dusk_q1.js';
@@ -76,7 +77,7 @@ export const DOORS = [
   E('b_q4_sud', 'dusk_q4', 28, 36, 28, 35, 'Terres dévastées', 'Au-delà, les terres dévastées. Pas sans eau, pas sans arme, pas aujourd\'hui.')
 ];
 export const NPCS = [
-  ...Q1.NPCS,
+  ...Q1.NPCS, POMPE_SCENE,
   { id: 'teo', name: 'Teo', sprite: 'gen_teo', location: 'guet_in', x: 3.9, z: 1.6, faceTo: [3.9, 0], dialogue: 'teo' },
   { id: 'ezequiel', name: 'Ezequiel', sprite: 'gen_ezequiel', location: 'atelier_in', x: 2.6, z: 2.2, faceTo: [3.5, 6], dialogue: 'ezequiel' },
   // v9 : la voix derrière la porte d'acier. Aucun sprite, aucun lieu rendu : ouverte par game.startScene au pied du blockhaus.
@@ -99,6 +100,7 @@ export const CLOSED_TEXT = {
 // v15 argent : points au sol (ferraille, une fois chacun ; sacs de sable du poste) et scènes déclenchées à l'entrée d'un quartier
 const F = s => s.flags;
 export const SPOTS = [
+  ...POMPE_SPOTS,
   ...FERRAILLE.map(f => ({ ...f, kind: 'pickup', flag: 'ramasse_' + f.id, r: 1.4, if: s => !F(s)['ramasse_' + f.id], empty: 'Tu as déjà fouillé ici.' })),
   { id: 'poste', kind: 'scene', scene: 'poste', location: 'dusk_q2', x: 44.5, z: 13.2, r: 1.8, if: s => F(s).a_debut && !F(s).a_fini, empty: 'Des sacs de sable. Derrière, personne ne répond.' }
 ];

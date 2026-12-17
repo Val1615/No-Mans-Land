@@ -83,7 +83,10 @@ export function createGame(world, sprites) {
     if (p.kind === 'door') { const d = doorById(p.id), bad = (d.conditions || []).find(c => !c.test(state)); if (d.edge || bad) { state.junctionLock = d.id; refuse(bad ? bad.reason : 'bord', bad ? bad.text : d.edge); } else if (!interrupt(d)) cross(d); }
     if (p.kind === 'talk' && npcVisible(npcById(p.id))) openDialogue(p.id);
     if (p.kind === 'scene') openDialogue(p.id);
-    if (p.kind === 'spot') doSpot(SPOTS.find(s => s.id === p.id));
+    if (p.kind === 'spot') {
+      const spot = SPOTS.find(s => s.id === p.id && s.location === state.location);
+      if (spot && (!spot.if || spot.if(state))) doSpot(spot);
+    }
   }
   // v9 : scène sans PNJ visible (ex. la voix derrière la porte d'acier) : marcher jusqu'au point, puis ouvrir le dialogue
   function startScene(npcId, at) {
@@ -162,10 +165,11 @@ export function createGame(world, sprites) {
     if (k === 'sell') { if (!pl.inv[x]) return { ok: false }; pl.inv[x]--; if (!pl.inv[x]) delete pl.inv[x]; pl.money += +y; emit({ type: 'service', what: 'sell', text: `${ITEMS[x]?.name || x} vendu : +${y} $` }); return { ok: true }; }
     if (k === 'os') return osAct(x, y);
     if (k === 'pay') { const cost = +x; if (pl.money < cost) return { ok: false, next: 'pauvre' }; pl.money -= cost; emit({ type: 'service', what: 'pay', text: `−${cost} $` }); return { ok: true }; }
+    if (k === 'gaincr') { pl.credits = (pl.credits || 0) + +x; emit({ type: 'service', what: 'gaincr', text: `+${x} cr` }); return { ok: true }; }
     if (k === 'paycr') { const cost = +x; if ((pl.credits || 0) < cost) return { ok: false, next: 'pauvre' }; pl.credits -= cost; emit({ type: 'service', what: 'paycr', text: `−${cost} cr` }); return { ok: true }; }
     if (k === 'take') { if (!pl.inv[x]) return { ok: true }; pl.inv[x]--; if (!pl.inv[x]) delete pl.inv[x]; emit({ type: 'service', what: 'take', text: `${ITEMS[x]?.name || x} perdu` }); return { ok: true }; }
     if (k === 'heal') { const cost = +x; if (pl.money < cost) return { ok: false, next: 'pauvre' };
-      pl.money -= cost; pl.hp = Math.min(pl.maxHp, pl.hp + Math.ceil((pl.maxHp - pl.hp) * (state.character?.effects?.healFactor ?? 1))); emit({ type: 'service', what: 'heal', text: `Soigné. −${cost} $` }); return { ok: true }; }
+      pl.money -= cost; pl.hp = Math.min(pl.maxHp, pl.hp + Math.ceil((pl.maxHp - pl.hp) * (state.character?.effects?.healFactor ?? 1))); emit({ type: 'service', what: 'heal', text: cost ? `Soigné. −${cost} $` : 'Soins offerts.' }); return { ok: true }; }
     if (k === 'buy') { const cost = +y, it = ITEMS[x]; if (pl.money < cost) return { ok: false, next: 'pauvre' };
       pl.money -= cost;
       if (it.consumeNow) pl.hp = Math.min(pl.maxHp, pl.hp + (it.heal || 0)); else pl.inv[x] = (pl.inv[x] || 0) + 1;
@@ -309,8 +313,8 @@ export function createGame(world, sprites) {
   // v10 : sauvegarde. Instantané de tout l'état durable (jamais chemins, attentes, dialogue en cours).
   function snapshot() {
     const p = state.player, c = state.companion;
-    return JSON.parse(JSON.stringify({ location: state.location, player: { x: p.x, z: p.z, heading: p.heading || 0, hp: p.hp, maxHp: p.maxHp, money: p.money, credits: p.credits || 0, inv: p.inv },
-      companion: { x: c.x, z: c.z, mode: c.mode, location: c.location }, plans: PLANS, flags: state.flags, discovered: state.discovered, seen: state.seen, transitions: state.transitions, osGains: state.osGains, character: state.character || null, heures: state.heures, region: state.region }));
+    return JSON.parse(JSON.stringify({ location: state.location, player: { x: p.x, z: p.z, heading: p.heading || 0, hp: p.hp, maxHp: p.maxHp, money: p.money, credits: p.credits || 0, inv: p.inv, preferredWeapon: p.preferredWeapon || null },
+      companion: { x: c.x, z: c.z, mode: c.mode, location: c.location }, plans: PLANS, trackedQuest: state.trackedQuest || null, flags: state.flags, discovered: state.discovered, seen: state.seen, transitions: state.transitions, osGains: state.osGains, character: state.character || null, heures: state.heures, region: state.region }));
   }
   function restore(snap, quiet) {
     if (snap && !LOCATIONS[snap.location] && onLieuManquant) onLieuManquant(snap); // rencontres : la scène n'existe qu'à chaud, le gestionnaire la recrée
@@ -318,7 +322,7 @@ export function createGame(world, sprites) {
     closeDialogue();
     const p = state.player, sp0 = snap.player || {};
     state.location = snap.location;
-    Object.assign(p, { x: +sp0.x || 0, z: +sp0.z || 0, heading: +sp0.heading || 0, hp: sp0.hp ?? START.hp, maxHp: sp0.maxHp ?? START.maxHp, money: sp0.money ?? START.money, credits: sp0.credits || 0, inv: { ...(sp0.inv || {}) }, path: [], pending: null });
+    Object.assign(p, { x: +sp0.x || 0, z: +sp0.z || 0, heading: +sp0.heading || 0, hp: sp0.hp ?? START.hp, maxHp: sp0.maxHp ?? START.maxHp, money: sp0.money ?? START.money, credits: sp0.credits || 0, inv: { ...(sp0.inv || {}) }, preferredWeapon: sp0.preferredWeapon || null, path: [], pending: null });
     const g = grids[state.location], [i, j] = g.toCell(p.x, p.z); if (!g.free(i, j)) { const w = nearestFree(g, p, p); if (w) Object.assign(p, w); }
     Object.assign(state.companion, { ...(snap.companion || {}), path: [] });
     // Lieu refait depuis la sauvegarde (loc.plan : version du plan ; absente de la sauvegarde = 1) : coordonnées d'un autre plan -> arrivée du lieu.
@@ -326,6 +330,7 @@ export function createGame(world, sprites) {
     const L = LOCATIONS[state.location], sp = L.spawn?.player;
     if (sp && L.plan && ((snap.plans?.[state.location] ?? 1) !== L.plan || (Math.hypot(p.x - sp.x, p.z - sp.z) > 0.5 && !findPath(g, p, sp)))) {
       Object.assign(p, { x: sp.x, z: sp.z }); if (state.companion.location === state.location) Object.assign(state.companion, { x: (L.spawn.companion || sp).x, z: (L.spawn.companion || sp).z }); }
+    state.trackedQuest = snap.trackedQuest || null;
     state.flags = { ...(snap.flags || {}) }; state.discovered = { ...(snap.discovered || {}) }; state.seen = { ...(snap.seen || {}) }; state.transitions = snap.transitions || 0; state.osGains = snap.osGains || 0; state.os = null; state.combat = null; state.combatPending = null;
     state.character = snap.character ? JSON.parse(JSON.stringify(snap.character)) : null; // v11 : personnage créé (lot 2)
     state.heures = snap.heures ?? null; state.region = snap.region ? JSON.parse(JSON.stringify(snap.region)) : null; // lot 3 : temps et voyage régional (absents : recréés)

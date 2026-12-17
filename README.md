@@ -1,22 +1,23 @@
-# No Man's Land (prototype)
+# No Man’s Land · 2175
 
-RPG tactique narratif en vue isométrique, 2175. Ce dépôt contient la reconstruction en 3D orthographique (Three.js, site statique) : Dusk-Town entière (v7) : La Pompe, Le Transit, Le Scellé, Les Sables, reliés à pied.
+RPG narratif et tactique en vue isométrique. Le jeu tourne dans le navigateur avec Three.js. Dusk-Town se traverse à pied. La route des patrouilles mène à Steel-Megalopolis.
 
-**Jouer :** https://val1615.github.io/No-Mans-Land/
+**Pour découvrir cette version**, commencez à La Pompe et examinez le levier entre l’épicerie et le bar. Le [bilan de reprise](docs/REPRISE_2175.md) décrit les changements, les limites et les parcours de test avec divulgâchage.
 
-## Contrôles
-- Souris : clic au sol pour marcher, clic sur une porte pour entrer ou sortir, clic sur un personnage pour lui parler.
-- Tactile : un appui fait la même chose ; le bouton d'action en bas sert à entrer ou sortir.
-- Le compagnon (Nilo) suit et passe les portes avec vous.
+## Jouer
 
-## Statut
-Prototype. Bâtiments : sprites entiers de la maquette (v4). Intérieurs (v6) : sols et murs en textures réelles, mobilier en sprites contrôlés à l'angle de la caméra (maquette d'abord, sinon générés ; provenance dans `docs/ASSETS_CATALOGUE.md`). Les dialogues sont des propositions à relire. Tests : `tests/town_pixels.py` (ville, jonctions dans les deux sens).
+Depuis la racine du dépôt, lancez `python3 -m http.server 8765` ou `py -m http.server 8765` sous Windows. Ouvrez [la partie locale](http://localhost:8765/). Le [jeu publié](https://val1615.github.io/No-Mans-Land/) peut différer de cette branche.
 
-## Local
-`python3 -m http.server 8765` à la racine, puis ouvrir http://localhost:8765/. Recette navigateur : `tests/dusk_q1_check.py`, `tests/flip_pixels.py`, `tests/interiors_pixels.py` (Playwright, contrôles sur pixels rendus).
+- Cliquez ou touchez le sol pour marcher, une porte pour la franchir, une personne pour lui parler ou un objet interactif pour l’examiner.
+- En dialogue, sélectionnez une réponse ou utilisez les touches 1 à 9. **Relire** affiche l’échange en cours. **Échap** revient aux choix ou ferme la conversation.
+- **I** ouvre le sac, **J** le journal, **M** la carte. **H** réduit l’interface. Le choix de l’arme se fait avant le combat.
+- L’accompagnement de Nilo reste désactivé dans cette version.
 
-## Documentation
-Voir [docs/](docs/) : `JOURNAL.md`, `CANON_ARBITRAGES.md`, `DECISION_TECHNIQUE.md`, `quartiers/DUSK_TOWN_PLAN.md`, `quartiers/DUSK_TOWN_Q1.md`, `ASSETS_CATALOGUE.md`.
+## Développement
+
+`npm test` lance les contrôles du jeu et de l’éditeur sous Node.js. Pour le rendu réel, voir aussi les scénarios Playwright de [tests/](tests/).
+
+Les documents de référence comprennent les [arbitrages du canon](docs/CANON_ARBITRAGES.md), le [catalogue graphique](docs/ASSETS_CATALOGUE.md), le [plan de Dusk-Town](docs/quartiers/DUSK_TOWN_PLAN.md) et le [suivi des rencontres](docs/rencontres/README.md).
 
 ## Éditeur de cartes
 

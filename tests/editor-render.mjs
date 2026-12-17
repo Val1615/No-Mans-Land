@@ -10,6 +10,9 @@ class TestLoader{load(){return new RealThree.Texture();}}
 const three={...RealThree,WebGLRenderer:TestRenderer,TextureLoader:TestLoader};
 const mod=(exports)=>new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v);},{context});
 const dependencies={'three':mod(three),'../data/units.js':mod({UNITS}),'../core/grid.js':mod({wallsOf:()=>[]}),'./textures.js?v=editor2':mod({groundTexture:()=>new RealThree.Texture(),margeTexture:()=>new RealThree.Texture(),SKIN:{b:{width:2,height:2}}})};
+for (const path of ['core/niveaux.js','data/vehicules.js']) {
+  dependencies['../'+path] = new vm.SourceTextModule(fs.readFileSync('src/'+path,'utf8'),{context});
+}
 const source=new vm.SourceTextModule(fs.readFileSync('src/render/view.js','utf8'),{context});await source.link(s=>dependencies[s]);await source.evaluate();
 const location=()=>({id:'dusk_q1',kind:'exterior',size:{w:48,d:36},ground:{},buildings:[{id:'house',sprite:'b',x:1,z:8,w:7,d:5}],props:[]});
 const state={location:'dusk_q1',player:{x:0,z:0,path:[],heading:0},companion:{x:0,z:0,path:[],mode:'off'},npcs:{},discovered:{},combat:null};
@@ -35,3 +38,16 @@ for(const point of [{x:1,z:2},{x:17,z:11},{x:34,z:23}]){const expected=analyticP
 console.log('PASS: actual Three camera agrees with shared projection and ground picking at an offset viewport center.');
 
 const beforePaintSprite=building();world.LOCATIONS.dusk_q1.ground.paint=[{x:1,z:1,w:3,d:2,skin:"g_asphalt"}];view.refreshGround();view.render();assert.equal(building(),beforePaintSprite,"painting refreshes only the ground texture, preserving scene objects");console.log("PASS: terrain repaint keeps the current Three scene and sprites.");
+
+// Les accessoires restent mobiles dans l'éditeur et la zone cliquable suit le sprite.
+world.editorLayers.prop.visible=true;
+sprites.gen_pump={height_m:1.5,px:[297,512],footprint_m:[.9,.9]};
+world.LOCATIONS.dusk_q1.props=[{sprite:'gen_pump',x:17,z:11}];
+world.SPOTS=[{id:'pompe',location:'dusk_q1',prop:'gen_pump',x:17,z:11,if:s=>!s.flags.pompe_fin}];
+state.flags={};
+view.invalidate();view.render();
+const handle=view.project(17,.7,11);
+assert.equal(view.pick(handle.x,handle.y)?.id,'pompe');
+state.flags.pompe_fin=true;
+assert.notEqual(view.pick(handle.x,handle.y)?.kind,'spot');
+console.log('PASS: levier sélectionnable dans la projection Three.js et libéré une fois la quête terminée.');

@@ -27,6 +27,11 @@ export const ARMES = {
 };
 // arme du joueur : la meilleure du Sac dans cet ordre, sinon les mains nues
 export const ORDRE_ARMES = ['fusil', 'pistolet', 'barre', 'poignard'];
+export function openingWeapon(player) {
+  const choice = player.preferredWeapon;
+  if (choice === 'mains' || (ORDRE_ARMES.includes(choice) && player.inv?.[choice] > 0)) return choice;
+  return ORDRE_ARMES.find(k => player.inv?.[k] > 0) || 'mains';
+}
 // Rencontres. ennemis : position relative à l'ancre (cases), pv, pa, initiative, arme (ARMES), competences { melee, armes } en %. fuitTour : l'ennemi s'enfuit au début de ce tour (rôdeur qui panique vite, §13) -> victoire.
 // issues : chaînes d'actions de game.js (même format que les dialogues), drapeau combat_<id>_<issue> posé en plus.
 export const ENCOUNTERS = {

@@ -4,7 +4,12 @@ export const DIALOGUES = {
   ...D1,
   // Teo, 17 ans, guetteur du Transit. Phrases courtes, il parle en regardant la fente du volet.
   teo: {
-    start: { text: 'Ferme. Doucement. Si tu viens de l\'ouest, tu as marché au milieu de l\'avenue, je t\'ai vu. Ne refais pas ça.', options: [
+    start: { text: 'Baisse-toi. Le miroir, là, regarde dedans. Tu vois ton dos ? Moi ça fait dix minutes que je le vois.',
+      alt: [
+        { if: 'origine_rafle', text: 'Ce camion-là, je l’ai vu passer. J’ai vu la portière s’ouvrir aussi. J’ai pas dit un mot.' },
+        { if: 'origine_veteran', text: 'Vous changiez de garde à heure fixe, au Service ? Ou quand le type au volant avait fini sa clope ?' },
+        { if: 'origine_coursier', text: 'Tu le poses jamais, ton colis ? Même ici ? Je peux le tenir, si tu veux.' }
+      ], options: [
       { label: 'Quand passent les camions ? J\'ai une porte à forcer.', next: 'q_quand', if: 'q_start&!q_signal' },
       { label: 'Tu surveilles quoi ?', next: 'quoi' }, { label: 'Tu vends des nouvelles ?', next: 'vente' }, { label: 'Je m\'en vais.', next: 'end' } ] },
     quoi: { text: 'La route. Les camions arrivent par là, toujours. Je vois la poussière avant d\'entendre le moteur. Alors je tourne le miroir vers La Pompe, deux éclats, et tout le monde rentre le linge.', options: [
@@ -41,15 +46,15 @@ export const DIALOGUES = {
     peur: { text: 'J\'ai peur de les entendre et de ne pas pouvoir courir. Le reste, je m\'en arrange.', options: [ { label: 'Je repasserai.', next: 'end' } ] },
     jambe: { text: 'Une bande de récupérateurs. Six contre un. J\'en ai laissé deux par terre.', options: [
       { label: 'Six ? Vraiment ?', next: 'vrai' }, { label: 'Tu as eu de la chance.', next: 'end' } ] },
-    vrai: { text: 'Bon. Il y a une grille d\'aération sur le toit du bloc. J\'ai voulu la desceller tout seul, de nuit. Le toit est plus glissant que la fierté. Si tu racontes ça, petit, je raconterai que tu mens.', options: [
+    vrai: { text: 'Bon. Il y a une grille d\'aération sur le toit du bloc. J\'ai voulu la desceller tout seul, de nuit. La gouttière est venue avec moi. Si tu racontes ça, petit, je raconterai que tu mens.', options: [
       { label: 'Ton secret est gardé.', action: 'flag:ezequiel_toit', next: 'garde' }, { label: 'Tu devrais voir Vera, à la clinique.', next: 'vera' } ] },
     garde: { text: 'Tu es moins bête que tu en as l\'air. Ça ne dit pas grand-chose, remarque.', options: [ { label: 'Merci quand même.', next: 'end' } ] },
     // v9 quête « La porte d'acier », étape 1
     q_porte: { text: 'Tous. Les malins viennent la nuit avec des barres à mine. Les très malins viennent le jour avec un camion, et ceux-là oublient la porte dès qu\'ils voient qu\'il y a des gens à ramasser dans les maisons.', options: [
       { label: 'Et toi, tu as essayé comment ?', next: 'q_ment', if: '!ezequiel_toit' }, { label: 'Et toi ? Le toit, je sais déjà.', next: 'q_vrai', if: 'ezequiel_toit' } ] },
-    q_ment: { text: 'Au cric. On était sept dessus, la porte commençait à céder, et une bande est arrivée par l\'est. La suite, tu la connais, je t\'ai parlé de ma jambe. Il te faut un cric de camion. Anselme en cache un sous son comptoir, pour les jours de pneu crevé. Il n\'a pas de camion.', options: [
+    q_ment: { text: 'Au cric. On était sept dessus, la porte commençait à céder, et une bande est arrivée par l\'est. Leur chef m’a arrangé le genou. Essaie le cric de camion d’Anselme, sous son comptoir.', options: [
       { label: 'Et pour ne pas finir comme toi ?', action: 'flag:q_start', next: 'q_moment' } ] },
-    q_vrai: { text: 'Toi, je ne vais pas te raconter la bande de sept. La grille du toit est un leurre, elle donne sur un puits bouché. J\'y ai laissé un genou pour rien. Le seul endroit qui bouge, c\'est le bas du battant gauche. Un cric de camion glissé dessous. Anselme en cache un sous son comptoir.', options: [
+    q_vrai: { text: 'La grille donne sur un puits bouché. En bas du battant gauche, par contre, ça bouge. Glisse le cric de camion d’Anselme dessous, il le garde sous son comptoir.', options: [
       { label: 'Et pour ne pas finir comme toi ?', action: 'flag:q_start;flag:q_battant', next: 'q_moment' } ] },
     q_moment: { text: 'Ne force pas quand les camions sont sur la route. Le cric chante, ça s\'entend jusqu\'au Transit. Teo sait quand ils passent. Teo sait tout, et il le vend.', options: [ { label: 'J\'y vais.', next: 'end' } ] },
     vera: { text: 'La clinique de La Pompe ? Elle prend des dollars et pose des questions. Je n\'ai ni les uns ni l\'envie des autres.', options: [ { label: 'Comme tu veux.', next: 'end' } ] }
@@ -73,12 +78,40 @@ import { DIALOGUES_VOLONTE, DIALOGUES_INFO } from './dialogues_volonte.js';
 export const ITEMS = { ...I1, tip: { name: 'Tuyau', consumeNow: true }, cric: { name: 'Cric de camion' } };
 // v9 : Anselme (étape 2, choix : payer ou mentir) et la voix derrière la porte (scène finale, sans PNJ visible)
 DIALOGUES.anselme = { ...DIALOGUES.anselme,
-  start: { ...DIALOGUES.anselme.start, alt: [ { if: 'q_menti_anselme', text: 'Entre, et ferme. J\'ai croisé Mara à la pompe. Elle n\'a jamais entendu parler de mon cric, et la pompe siffle toujours. Je compte devant toi quand même. Je compte surtout ce que tu me dois.' } ],
+  start: { ...DIALOGUES.anselme.start, alt: [
+    { if: 'q_menti_anselme&pompe_pose', text: 'Mara n’a jamais entendu parler de mon cric. Et moi qui voulais te demander comment tu fais pour soulever un puits.' },
+    { if: 'pompe_marche&pompe_pose', text: 'Tu viens pour le tarif de gros ? C’est celui du premier seau. J’ai pris le premier seau.' },
+    { if: 'benito_prevenu&!q_menti_anselme', text: 'Tu peux pousser l’assiette, si elle te gêne. Laisse la chaise.' },
+    { if: 'origine_recuperatrice&!q_menti_anselme', text: 'Ah, la ferraille ! J’ai encore ton dernier démarreur. Le jour où je trouve une voiture, on fait moitié-moitié.' },
+    { if: 'origine_convoi&!q_menti_anselme', text: 'Pour la caisse du relais, je m’en souviens. J’ai même gardé le reçu. La caisse, en revanche…' },
+     { if: 'q_menti_anselme', text: 'Entre, et ferme. J\'ai croisé Mara à la pompe. Elle n\'a jamais entendu parler de mon cric, et la pompe siffle toujours. Je compte devant toi quand même. Je compte surtout ce que tu me dois.' } ],
     options: [ { label: 'Le cric sous ton comptoir.', next: 'q_cric', if: 'q_start&!q_cric' }, ...DIALOGUES.anselme.start.options ] },
+  carnet: { text: 'Douze bidons… Oui, c’est son écriture. Il fait ses deux à l’envers depuis qu’il s’est cassé le poignet. Tu l’as vu ?',
+    options: [
+      { label: 'Remedios l’a vu à pied vers la douane. En rogne, paraît-il.', if: 'benito_temoignage', next: 'benito' },
+      { label: 'J’ai trouvé le carnet dans la boîte à gants. C’est tout.', if: '!benito_temoignage', action: 'flag:benito_attente', next: 'attente' },
+      { label: 'Refermer le carnet.', next: 'end' }
+    ] },
+  attente: { text: 'Ah. Alors je vais laisser ça là. (Il remet une assiette ébréchée sur le comptoir.) Si tu croises la citerne de Remedios, montre-lui le carnet.',
+    options: [{ label: 'Je le garde sur moi.', next: 'end' }] },
+  benito: { enter: 'flag:benito_prevenu', text: 'En rogne ? (Il remet une seconde assiette sur le comptoir.) Bon. Il aura faim.',
+    options: [{ label: 'Tu ne me demandes pas où sont les douze bidons ?', next: 'bidons' }, { label: 'Je te laisse mettre la table.', next: 'end' }] },
+  bidons: { text: 'J’avais préparé ce que j’allais dire à sa femme. Pour les bidons, j’improviserai.', options: [{ label: 'Au revoir, Anselme.', next: 'end' }] },
+  manchon: { text: 'Neuf. Jamais monté. Tu le prends, et le premier seau de chaque matin est pour moi.',
+    options: [
+      { label: 'Combien tu vas le revendre ?', next: 'seau' },
+      { label: 'D’accord pour le premier seau.', action: 'give:manchon;flag:pompe_marche', next: 'accord' },
+      { label: 'Je vais voir les pneus.', next: 'end' }
+    ] },
+  seau: { text: 'À Vera ? Trois dollars. Quatre si je dois traverser la rue. Cinq si elle me demande de me laver les mains.', options: [
+    { label: 'Marché conclu.', action: 'give:manchon;flag:pompe_marche', next: 'accord' }, { label: 'Garde-le.', next: 'end' }] },
+  accord: { text: 'Emboîte-le sur le piston, serre jusqu’au déclic. Si tu as besoin de mon cric pour autre chose, on s’arrangera.', options: [{ label: 'Entendu.', next: 'end' }] },
   q_cric: { text: 'Quel cric ? Ah, celui-là. Il soulevait la camionnette de ma femme. Plus de camionnette, plus de femme, il reste le cric. Quinze dollars.', options: [
+    { label: 'Tu me dois bien le prêt du cric pour toute cette eau.', if: 'pompe_fin&pompe_marche', action: 'give:cric;flag:q_cric;flag:pompe_cric', next: 'pret' },
     { label: 'Payer (15 $)', action: 'buy:cric:15;flag:q_cric', next: 'q_paye' },
     { label: 'C\'est pour la pompe de Mara. Elle te le rendra.', action: 'buy:cric:5;flag:q_cric;flag:q_menti_anselme', next: 'q_mara' },
     { label: 'Trop cher.', next: 'end' } ] },
+  pret: { text: 'Un prêt. Je note ça au dos de ton reçu. Pour la date de retour, j’ai mis « vivant ».', options: [{ label: 'Je ferai de mon mieux.', next: 'end' }] },
   q_paye: { text: 'Un, deux... quinze. Ne le rapporte pas tordu, je ne le reprendrai pas.', options: [ { label: 'Merci.', next: 'end' } ] },
   q_mara: { text: 'Pour Mara ? Alors cinq dollars, le prix entre voisins. Dis-lui qu\'elle me doit un sourire. Un vrai, pas celui qu\'elle fait aux soldats.', options: [ { label: 'Je lui dirai.', next: 'end' } ] }
 };
@@ -141,7 +174,10 @@ addOpts('hector', [ { label: 'Du travail pour moi ?', next: 'dette_hector/start'
   { label: 'J\'ai payé pour lui.', next: 'dette_hector/toi', if: 'b_paye_moi&!b_fini' },
   { label: 'Ezequiel m\'a chassé.', next: 'dette_hector/echec', if: 'b_echec&!b_fini' } ]);
 addOpts('ezequiel', [ { label: 'Hector m\'envoie. Pour ton ardoise.', next: 'dette_ezequiel/start', if: 'b_debut&!b_regle' } ]);
-addOpts('anselme', [ { label: 'Tu achètes de la ferraille ?', next: 'ferraille/start' } ]);
+addOpts('anselme', [
+  { label: 'Lui montrer le carnet du chauffeur.', if: 'inv:carnet_chauffeur>=1&!benito_prevenu&!benito_attente', next: 'carnet' },
+  { label: 'J’ai des nouvelles de Benito. Remedios l’a vu à pied vers la douane.', if: 'benito_attente&benito_temoignage&!benito_prevenu', next: 'benito' },
+  { label: 'Mara cherche un manchon pour la pompe.', if: 'pompe_aide&!pompe_rustine&!pompe_marche&!pompe_pose', next: 'manchon' }, { label: 'Tu achètes de la ferraille ?', next: 'ferraille/start' } ]);
 addOpts('teo', [ { label: 'Tu joues ?', next: 'trois_os/start' } ]);
 // Elio (Sous-Ville) : sans 20 $, l'offre de la caisse est proposée d'emblée (réplique de Création, nœud pauvre)
 DIALOGUES.elio = { ...DIALOGUES.elio, monter: { ...DIALOGUES.elio.monter, options: [ ...DIALOGUES.elio.monter.options,

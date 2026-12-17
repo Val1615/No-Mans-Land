@@ -428,6 +428,8 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       if (p.furn) furniture(p);
       else if (p.box) box(p, p.color,loc.wallSkin);
       else { const s = spriteMesh(p.sprite, (sprites[p.sprite].height_m || 1) * (p.editorScale || 1)); s.userData.editorId=p.id; s.position.set(p.x, p.y || 0, p.z); world.add(s);
+        const spot = game.world.SPOTS?.find(q => q.prop === p.sprite && q.location === locId && q.x === p.x && q.z === p.z);
+        if (spot) { s.userData.interaction = spot; pickables.push(s); }
         if (p.tint || light.tint) s.material.color.set(p.tint || light.tint);
         if (p.nuit && !p.glow && light?.lune > 0.02) nuitTerrain(s.material, light.lune); // props des rencontres : suivent la nuit comme les décors
         if (p.glow) { s.material.blending = THREE.AdditiveBlending; s.material.opacity = p.glow; flick.push({ m: s.material, base: p.glow, ph: Math.random() * 6 }); } // hologramme : additif, scintille
@@ -1205,8 +1207,14 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     if (exterior) { // sprites : pixel opaque le plus haut dans l'ordre du peintre ; un bâtiment transparent laisse passer le clic
       const hits = ray.intersectObjects(pickables, false), ring = hits.find(h => h.object.userData.doorId); if (ring) return { kind: 'door', doorId: ring.object.userData.doorId };
       const nh = hits.find(h => h.object.userData.npc && h.object.visible); if (nh) return { kind: 'npc', npcId: nh.object.userData.npc }; // v12 : PNJ dehors (Steel)
+      const prop = hits.find(h => {
+        const sp = h.object.userData.interaction;
+        return sp && h.object.visible && sp.if(game.state);
+      });
       const c = scr(ray.ray.origin); let top = null;
       for (const s of bsprites) { if (s.material.opacity < 0.5) continue; const q = uvOf(s, c); if (alphaAt(s.userData.img, q.u, q.v) > 0.5 && (!top || s.renderOrder > top.renderOrder)) top = s; }
+      if (prop && (!top || prop.object.renderOrder > top.renderOrder))
+        return { kind: 'spot', id: prop.object.userData.interaction.id };
       if (top) { const u = top.userData;
         const g = solVise(hits.find(h => h.object.userData.ground)), b = LOCATIONS[builtFor].buildings.find(b => b.id === u.buildingId);
         if ((!u.visitable || (bman[u.img]?.height_m ?? 0) > 12) && g && (g.point.x < b.x - 1 || g.point.x > b.x + b.w + 1 || g.point.z < b.z - 1 || g.point.z > b.z + b.d + 1)) return { kind: 'ground', x: g.point.x, z: g.point.z };

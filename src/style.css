@@ -333,3 +333,73 @@ body.combat #zoom{bottom:calc(10px + env(safe-area-inset-bottom,0))}
   #zoom,body.combat #zoom{right:auto;left:8px;bottom:auto;top:calc(72px + var(--pad));padding:2px}
   #zoom button{width:30px;height:30px;font-size:17px}
 }
+
+/* Radio de récupération · parole, carnet et objets de mission */
+#dialogue,#panel:not(.wide){
+  background:linear-gradient(105deg,rgba(49,33,17,.32),transparent 65%),rgba(13,11,8,.91);
+  box-shadow:inset 3px 0 var(--d),0 6px 25px #0005;
+  scrollbar-color:var(--d) transparent;scrollbar-width:thin;
+}
+#dialogue,#panel{touch-action:pan-y;overscroll-behavior:contain}
+#dialogue{width:min(565px,calc(100vw - 24px));max-height:calc(100dvh - 132px - var(--pad));overflow:auto;
+  padding:0 16px 12px;overflow-wrap:anywhere;scroll-padding-top:82px}
+#dialogue .who{position:sticky;top:0;z-index:3;gap:12px;padding:12px 46px 10px 16px;margin:0 -16px 10px;
+  background:linear-gradient(105deg,#302516,#171410);border-bottom:1px solid #edbd6c44}
+#dlg-portrait{height:60px;width:60px;object-position:50% 25%;filter:sepia(.26);box-shadow:0 0 0 2px #0e0b07}
+#dlg-portrait.object{object-fit:contain;background:#100e0b}
+.dlg-heading{flex:1;min-width:0}
+#dlg-place{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.84}
+#dlg-name{font:normal 27px/1.05 'VT',monospace;letter-spacing:.025em;margin-top:3px}
+body.readable #dlg-name{font:500 17px 'Plex',monospace}
+#dlg-recall,#panel .quest-title button,#panel [data-use]{font:500 12px 'Plex',monospace;min-height:36px;border:1px solid var(--d);background:#201a12;color:var(--c);padding:4px 9px}
+#dlg-close{z-index:4;right:5px;top:8px;width:40px;height:40px}
+#dlg-text,#dlg-log p{font-size:15px;line-height:1.55}
+#dlg-log p{margin:12px 0}
+#dlg-log b{display:block;color:var(--c);font-size:.84em}
+#dlg-log p:nth-child(even){padding-left:16px;border-left:1px solid var(--d)}
+#dlg-options[hidden],#dialogue [hidden]{display:none}
+#dlg-options{padding-top:7px;gap:3px;border-top:1px solid var(--d)}
+#dlg-options button{line-height:1.45;min-height:40px;padding:8px 8px 8px 42px;background:#ffe4a008;border-left:2px solid transparent;font-size:14px}
+#dlg-options button::before{content:attr(data-n);position:absolute;top:8px;left:8px;width:21px;line-height:21px;text-align:center;
+  font-size:12px;border:1px solid var(--d);opacity:1}
+#dlg-options .ability{color:var(--c);font-weight:500}
+#dlg-options button:is(:hover,:focus-visible),#dlg-recall:is(:hover,:focus-visible),#panel button:focus-visible{
+  border-color:var(--c);background:#ffbf4824;outline:1px solid var(--d);outline-offset:-1px}
+#panel .quest-file{border-top:1px solid var(--d);margin:10px 0 16px;padding:10px 0 0}
+#panel .quest-title{display:flex;align-items:center;justify-content:space-between;font-size:1.05em;min-height:34px}
+#panel .quest li{font-size:.86em;line-height:1.45}
+#panel .quest li.cur{background:#ffbf4812;padding:8px;border-left:2px solid var(--c)}
+#panel .quest li.done span:first-child{text-decoration:none;opacity:.76}
+#panel summary{cursor:pointer;color:var(--c);padding:10px 0}
+#panel .cols li{padding:7px 0;align-items:center;border-bottom:1px solid #ffdb9120}
+#panel .cols small{color:var(--c);letter-spacing:.06em}
+#panel .cols em{display:block;color:#dbcbaf;font-size:12px;font-style:normal;line-height:1.35;margin-top:4px}
+#panel .cols .ico{width:32px;height:32px;object-fit:contain}
+#panel li [data-buy]{gap:10px;min-height:42px}
+#panel [data-buy] span:last-child{white-space:nowrap;color:var(--c)}
+body.contrast #dialogue,body.contrast #panel:not(.wide),body.contrast #dialogue .who{background:#080604}
+body.panel-open #actions{display:none}
+@media(max-width:1190px){body.panel-open #dialogue{display:none}}
+@media(max-width:880px),(max-height:540px){
+  #dialogue{bottom:calc(62px + env(safe-area-inset-bottom,0px));max-height:min(65dvh,calc(100dvh - 125px - var(--pad)));padding:0 12px 10px;scroll-padding-top:68px}
+  #dialogue .who{margin:0 -12px 9px;padding:9px 46px 9px 12px;gap:8px}
+  #dlg-name{font-size:22px}
+  #dlg-portrait{height:42px;width:42px}
+  #dlg-place{font-size:10px}
+  #dlg-options button,#dlg-recall,#panel [data-use],#panel .quest-title button{min-height:44px}
+  body:has(#dialogue:not([hidden])) #zoom{display:none}
+  body:has(#dialogue:not([hidden])) #obj{visibility:hidden}
+  body:has(#dialogue:not([hidden])) #msg{bottom:auto;top:calc(66px + var(--pad))}
+}
+@media(max-width:600px){#dialogue{width:auto}}
+@media(max-height:460px){
+  #dialogue{max-height:calc(100dvh - 78px - var(--pad))}
+  #dialogue .who{position:relative}
+  #panel:not(.wide){max-height:calc(100dvh - 78px - var(--pad))}
+}
+.weapon-picker{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--d);margin:10px 0}
+.weapon-picker button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left;
+  min-height:44px;background:#ffe4a008;border:1px solid transparent;gap:4px 10px;padding:7px 9px;font-size:13px}
+.weapon-picker button span+span{font-size:12px}
+.weapon-picker button[aria-pressed=true]{border-color:var(--d);color:var(--c)}
+.weapon-picker button:last-child{justify-content:center}

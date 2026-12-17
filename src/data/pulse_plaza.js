@@ -1,3 +1,4 @@
+import { RAPPEL } from './rappel.js';
 // Pulse Plaza (zone steel_pulse, quartier de Center-Town). Pack d'Ocre : docs/villes/steel/quartiers/pulse_plaza/PULSE_PLAZA.md et ASSETS.md.
 // [décision Valentin] zone à part, porte vers Center-Town (comme Lower-Town), sortie sud vers la grille c_sud. Groovy Vibes et Groovy-Tron
 // n'apparaissent que sur les écrans et les médias (écran du feed, billboard, hologramme) : jamais rencontrés, aucun sosie qui parle.
@@ -70,8 +71,11 @@ export const BUILDINGS_PULSE = [
   ...MOBILIER.map(([id, sprite, ax, az, w, d]) => B(id, '', sprite, ax - w, az - d, w, d, { named: false })),
 ];
 export const CLOSED_PULSE = { // textes des écrans, stands et façades (aucun nom civil)
-  pp_portique: 'Le portique d’IO. Il lit les implants de ceux qui passent. Le tien, il le lit un peu trop longtemps.',
-  pp_ecran_feed: '« L’idole démasquée. Qui est vraiment Groovy Vibes ? » Puis le bandeau : « 100% connection stable. Jusqu’à la prochaine alerte. » Puis « Audience sync » : la place applaudit d’un seul coup, et s’arrête net.',
+  pp_portique: s => !s.flags.implant ? 'Le portique d’IO cherche ton implant. Tu as le temps de passer avant qu’il renonce.' : 'Le portique d’IO. Il lit les implants de ceux qui passent. Le tien, il le lit un peu trop longtemps.',
+  pp_ecran_feed: s => s.flags.rappel_libre ? 'RÉPÉTITION LIBRE · Applaudissements en attente. Un type tousse, tout le monde se retourne.' :
+    s.flags.rappel_bol ? 'Un petit bol vert flotte au-dessus de Noor. Les baguettes sont comptées comme deux mains occupées.' :
+    s.flags.rappel_signale ? 'PARTICIPATION 100 % · La caméra cadre le bracelet de Noor en gros plan.' :
+    s.flags.rappel_debut ? 'Un rond rouge suit Noor entre les épaules des spectateurs.' : '« L’idole démasquée. Qui est vraiment Groovy Vibes ? » Puis le bandeau : « 100% connection stable. Jusqu’à la prochaine alerte. » Puis « Audience sync » : la place applaudit d’un seul coup, et s’arrête net.',
   pp_holo: 'Groovy-Tron, en hologramme à taille double, tourne lentement sur son socle chromé. C’est une image. Il ne te voit pas.',
   pp_billboard: 'Billboard HCM-88X. Groovy Vibes, sourire figé : « Status : Optimum. Le sourire est une mise à jour. »',
   pp_guerite: 'La guérite du SMPD. Une vitre, une lampe, et quelqu’un derrière qui te regarde déjà.',
@@ -211,15 +215,12 @@ export const NPCS_PULSE = [ // positions recalées autour des emprises 4x4 des b
   { id: 'pp_noor', name: 'Noor', sprite: 'gen_pp_noor', location: 'steel_pulse', x: 27, z: 31, faceTo: [24, 31], dialogue: 'pp_noor' },
   { id: 'pp_vasseur', name: 'Monsieur Vasseur', sprite: 'gen_pp_vasseur', location: 'steel_pulse', x: 33.8, z: 6.0, faceTo: [36, 3], dialogue: 'pp_vasseur' },
 ];
-const D = (t1, t2) => ({ start: { text: t1, options: [ { label: 'Et sinon ?', next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
+const D = (question, t1, t2) => ({ start: { text: t1, options: [ { label: question, next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
 export const DIALOGUES_PULSE = {
-  pp_maelle: D('Tu l’as vue hier, sur le feed ? Elle a regardé la caméra une demi-seconde de trop. Moi j’appelle ça un message.', 'Personne ne sait qui elle est vraiment. Et franchement, je préfère. Si on savait, elle serait comme nous.'),
-  pp_dorian: D('Pack EXE, la clé chrome est vide, mais c’est la vraie. C’est écrit sur la boîte.', 'Le poster Error 404 part mieux que tout le reste. Les gens aiment bien qu’on leur dise qu’ils sont introuvables.'),
-  pp_brisset: D('Implant, s’il vous plaît. Simple routine. Ici, tout est simple routine.', 'Ne restez pas sur la place trop longtemps, d’accord ?'),
-  pp_pham: D('Assieds-toi de ce côté. La caméra du coin voit tout sauf mes casseroles.', 'Moi, la musique, je ne l’entends plus. Je ne remarque que quand elle s’arrête. Là, je regarde l’écran.'),
-  pp_isaure: D('L’audience sync, c’est un signal. Il part de l’écran et les implants font le reste. Les mains suivent.', 'Tu crois qu’ils applaudissent parce qu’ils veulent ? Moi, ça fait trois ans que je ne pose plus la question.'),
-  pp_clone: D('Bonsoir. Je suis un modèle de démonstration. On me pose ici pour que vous voyiez à quoi ressemble un modèle réussi.', 'Question non prévue. Je vous renvoie au refrain.'),
-  pp_gaspard: D('Chaque semaine quelqu’un jure avoir trouvé qui elle est. Chaque semaine le feed passe à autre chose. Drôle de hasard.', 'Si un jour tu entends son vrai nom, garde-le pour toi. Les gens qui le disent trop fort ne reviennent plus sur la place.'),
-  pp_noor: D('Pas d’implant, pas d’applaudissement. Du coup on me regarde. C’est bête, non ?', 'Si tu veux descendre sans passer devant la guérite, l’escalier de service ne ferme jamais vraiment.'),
-  pp_vasseur: D('Je travaille juste là. Non, je ne sais pas ce qu’on y fait. Je sais seulement ce que je fais, moi.', 'L’écran ? C’est nous qui louons la place. Le groupe chante, nous on comptera les mains.'),
+  ...RAPPEL,
+  pp_maelle: D('Tu voudrais la rencontrer, sans les caméras ?', 'Tu l’as vue hier, sur le feed ? Elle a regardé la caméra une demi-seconde de trop. Moi j’appelle ça un message.', 'Personne ne sait qui elle est vraiment. Et franchement, je préfère. Si on savait, elle serait comme nous.'),
+  pp_dorian: D('C’est quoi, ta meilleure vente ?', 'Pack EXE, la clé chrome est vide, mais c’est la vraie. C’est écrit sur la boîte.', 'Le poster Error 404 part mieux que tout le reste. Les gens aiment bien qu’on leur dise qu’ils sont introuvables.'),
+  pp_brisset: D('Je peux attendre ici que ça se termine ?', 'Implant, s’il vous plaît. Simple routine. Ici, tout est simple routine.', 'Ne restez pas sur la place trop longtemps, d’accord ?'),
+  pp_clone: D('Et toi, t’aurais aimé ressembler à qui ?', 'Bonsoir. Je suis un modèle de démonstration. On me pose ici pour que vous voyiez à quoi ressemble un modèle réussi.', 'Question non prévue. Je vous renvoie au refrain.'),
+  pp_gaspard: D('Tu en ferais quoi, toi, de son nom ?', 'Chaque semaine quelqu’un jure avoir trouvé qui elle est. Chaque semaine le feed passe à autre chose. Drôle de hasard.', 'Si un jour tu entends son vrai nom, garde-le pour toi. Les gens qui le disent trop fort ne reviennent plus sur la place.'),
 };

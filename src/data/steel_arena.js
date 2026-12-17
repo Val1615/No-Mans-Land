@@ -221,18 +221,18 @@ export const NPCS_ARENA = [
   { id: 'ar_revendeur', name: 'Le revendeur', sprite: 'gen_ar_revendeur', location: 'steel_arena', x: 33, z: 44, faceTo: [40, 40], dialogue: 'ar_revendeur' },
   { id: 'ar_revendeuse', name: 'La revendeuse', sprite: 'gen_ar_revendeuse', location: 'steel_arena', x: 60, z: 46.4, faceTo: [56, 42], dialogue: 'ar_revendeuse' },
 ];
-const D = (t1, t2) => ({ start: { text: t1, options: [ { label: 'Et sinon ?', next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
+const D = (question, t1, t2) => ({ start: { text: t1, options: [ { label: question, next: 'b' }, { label: 'Au revoir.', next: 'end' } ] }, b: { text: t2, options: [ { label: 'Au revoir.', next: 'end' } ] } });
 const D1 = t1 => ({ start: { text: t1, options: [ { label: 'Au revoir.', next: 'end' } ] } });
 export const DIALOGUES_ARENA = {
-  ar_ferrand: D('Billet, implant, sourire. Dans cet ordre, s\u2019il vous plaît.', 'Vous n\u2019êtes pas dans la liste. Personne n\u2019est pas dans la liste. Reculez.'),
-  ar_anouk: D('Ce soir c\u2019est complet. Demain aussi. Pour le Festival du 14, il reste des places debout derrière les places debout.', 'Le prix change selon votre score d\u2019engagement. Ne me demandez pas comment, c\u2019est l\u2019écran qui calcule.'),
-  ar_zelie: D('Vrai billet, vraie puce, faux nom. Ça passe neuf fois sur dix. La dixième, tu cours.', 'Tu es grillé, toi. Je ne te connais pas.'),
-  ar_malik: D('Trois mille personnes à l\u2019intérieur, et le show tient sur une seule console. Si elle plante, je deviens célèbre.', 'Les cris du public sont mixés, comme le reste. Ce soir, on en a ajouté vingt pour cent.'),
-  ar_ines: D('Je n\u2019ai pas de billet. Je viens pour la file. Ici, au moins, on est ensemble.', 'Personne ne sait qui elle est sous le chapeau. Moi je dis qu\u2019elle est comme nous, et qu\u2019elle a juste eu de la chance. Ou pas.'),
-  ar_clem: D('Je fais le direct de la file. Les gens adorent regarder d\u2019autres gens attendre.', 'On m\u2019a demandé de ne pas filmer le panneau du fond. Alors évidemment, tout le monde le filme.'),
-  ar_garnier: D('Ici c\u2019est Human Corp qui garde la porte. Nous, on garde ceux qui restent dehors.', 'Le panneau là-bas ? Une blague de mauvais goût. Ou un avertissement. Je ne suis pas payé pour choisir.'),
+  ar_ferrand: D('Vérifiez encore. J’accompagne quelqu’un.', 'Billet, implant, sourire. Dans cet ordre, s\u2019il vous plaît.', 'Votre nom figure bien sur la liste. Celle des gens qui accompagnent quelqu’un. Vous attendez ici.'),
+  ar_anouk: D('Pourquoi la personne avant moi a payé moitié moins ?', 'Ce soir c\u2019est complet. Demain aussi. Pour le Festival du 14, il reste des places debout derrière les places debout.', 'Le prix change selon votre score d\u2019engagement. Ne me demandez pas comment, c\u2019est l\u2019écran qui calcule.'),
+  ar_zelie: D('Parfait. On fait ça devant l’agent, là-bas ?', 'Vrai billet, vraie puce, faux nom. Ça passe neuf fois sur dix. La dixième, tu cours.', 'Tu es grillé, toi. Je ne te connais pas.'),
+  ar_malik: D('Ce vacarme, c’est vraiment trois mille personnes ?', 'Trois mille personnes à l\u2019intérieur, et le show tient sur une seule console. Si elle plante, je deviens célèbre.', 'Les cris du public sont mixés, comme le reste. Ce soir, on en a ajouté vingt pour cent.'),
+  ar_ines: D('Tu la reconnaîtrais sans son chapeau ?', 'Je n\u2019ai pas de billet. Je viens pour la file. Ici, au moins, on est ensemble.', 'Personne ne sait qui elle est sous le chapeau. Moi je dis qu\u2019elle est comme nous, et qu\u2019elle a juste eu de la chance. Ou pas.'),
+  ar_clem: D('Qu’est-ce qu’on t’a interdit de montrer ?', 'Je fais le direct de la file. Les gens adorent regarder d\u2019autres gens attendre.', 'On m\u2019a demandé de ne pas filmer le panneau du fond. Alors évidemment, tout le monde le filme.'),
+  ar_garnier: D('Vous gardez aussi le panneau, là-bas ?', 'Ici c\u2019est Human Corp qui garde la porte. Nous, on garde ceux qui restent dehors.', 'Le panneau là-bas ? Une blague de mauvais goût. Ou un avertissement. Je ne suis pas payé pour choisir.'),
   ar_bastien: D1('Quatre faisceaux, et ils doivent rester synchrones avec la musique. Le jour où ils se décalent, ça fait une prière ratée.'),
-  ar_laure: D('J\u2019ai placé des gens ici pendant trente ans. Avant, on voyait les visages des chanteurs. Maintenant on voit les écrans.', 'Ce panneau était là avant l\u2019Arena. On a construit autour, et on n\u2019a jamais osé l\u2019enlever.'),
-  ar_revendeur: D('Places debout, places assises, places imaginaires. Les dernières sont les moins chères.', 'Le billet est vrai. C\u2019est la date qui est approximative.'),
-  ar_revendeuse: D('Tu veux entrer, ou tu veux pouvoir dire que tu étais là ? La deuxième option coûte moins cher.', 'Je ne rembourse pas. Les concerts non plus.'),
+  ar_laure: D('Tu te rappelles quand ils ont installé ce panneau ?', 'J\u2019ai placé des gens ici pendant trente ans. Avant, on voyait les visages des chanteurs. Maintenant on voit les écrans.', 'Ce panneau était là avant l\u2019Arena. On a construit autour, et on n\u2019a jamais osé l\u2019enlever.'),
+  ar_revendeur: D('Pourquoi le mois est écrit au crayon ?', 'Places debout, places assises, places imaginaires. Les dernières sont les moins chères.', 'Le billet est vrai. C\u2019est la date qui est approximative.'),
+  ar_revendeuse: D('Et si j’arrive pas à entrer ?', 'Tu veux entrer, ou tu veux pouvoir dire que tu étais là ? La deuxième option coûte moins cher.', 'Je ne rembourse pas. Les concerts non plus.'),
 };
