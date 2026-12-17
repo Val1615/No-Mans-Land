@@ -79,7 +79,7 @@ export function creerVie(state,world,sprites,advance) {
       scene.temps=2+f.echanges[sujet][scene.ligne].length*.045;
     } else {
       scene.vus.add(sujet);
-      if(sujet==='alerte') (state.vieEntendue??={})[lieu]=true;
+      if(sujet==='alerte'||sujet==='vol') (state.vieEntendue??={})[lieu]=true;
       scene.phase='retour'; scene.temps=scene.ligne<0?6:1.4;
     }
   }

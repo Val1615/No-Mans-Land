@@ -79,12 +79,24 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     beginTurn(); return { ok: true };
   }
   function nearestFree(i, j) { for (let r = 1; r <= 4; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (walkable(i + di, j + dj, null)) return [i + di, j + dj]; return null; }
+  // Un objectif annoncé laisse au joueur un tour entier pour réagir.
+  // La prise ne déplace aucun objet avant la résolution de l'issue.
+  function peutSaisir(u, prise) {
+    return prise && u.id === prise.auteur && !u.bras && !u.ebranle &&
+      u.pa >= prise.cout && state.player.inv?.[prise.objet] >= prise.minimum &&
+      cheb(u, player()) === 1;
+  }
   function beginTurn() {
     const c = C(), u = actif(); u.ebranle = u.panique || 0;
     u.pa = Math.max(0, u.paMax - u.ebranle);
     u.panique = u.garde = 0;
     c.mode = 'direct';
     c.phase = u.joueur ? 'joueur' : 'ennemi'; c.preview = null; c._ai = 0;
+    if (c.prise && c.prise.auteur === u.id) {
+      const prise = c.prise;
+      c.prise = null;
+      if (peutSaisir(u, prise)) { finish(prise.issue); return; }
+    }
     if (!u.joueur && u.fuitTour && c.tour >= u.fuitTour) { u.actif = false; emit({ type: 'combat_fuite_ennemi', id: u.id, text: `${u.nom} s\u2019enfuit.` }); if (!checkEnd()) next(); return; }
     emit({ type: 'combat_tour', tour: c.tour, qui: u.id });
   }
@@ -108,6 +120,11 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     if (!p || p.cells.length < 2) return { ok: false, reason: 'case_inaccessible' };
     if (p.pa > u.pa) return { ok: false, reason: 'pa_insuffisants', cout: p.pa, pa: u.pa };
     u.pa -= p.pa; u.path = p.cells.slice(1).map(([a, b]) => center(a, b)); u.i = i; u.j = j; C().preview = null; C()._arrive = true;
+    const prise = C().prise;
+    if (prise && cheb(u, unit(prise.auteur)) > 1) {
+      C().prise = null;
+      emit({type:'combat_degagement', text:'Tu tires la sangle hors de sa main.'});
+    }
     emit({ type: 'combat_move', qui: 'joueur', cout: p.pa }); return { ok: true, cout: p.pa, pa: u.pa };
   }
   function endTurn() { if (!mine()) return { ok: false, reason: 'pas_ton_tour' }; player().garde = garde(player().pa); emit({ type: 'combat_fin_tour', tour: C().tour }); next(); return { ok: true }; }
@@ -181,6 +198,10 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     if (touche) {
       degats = A.degats[0]+Math.floor(ctx.rand()*(A.degats[1]-A.degats[0]+1));
       if (mode==='tete') degats *= MORALE.multiplicateurTete;
+      if (C().prise?.auteur === t.id) {
+        C().prise = null;
+        effets.push('Il lâche la sangle');
+      }
       const pv = t.joueur ? state.player.hp : t.pv;
       const max = t.joueur ? state.player.maxHp : t.pvMax;
       const reste = Math.max(0,pv-degats);
@@ -250,6 +271,14 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
   }
   function aiStep() {
     const c = C(), u = actif(), pl = player(), A = armeDe(u);
+    const prise = ENCOUNTERS[c.id].prise;
+    if (!u.priseTentee && peutSaisir(u, prise)) {
+      u.priseTentee = true;
+      u.pa -= prise.cout;
+      c.prise = prise;
+      emit({type:'combat_prise', text:prise.annonce});
+      return next();
+    }
     if (A.chargeur && u.charge<=0) { if(u.pa<COMBAT.coutRecharger) return next(); reload(u); c._ai=.5; return; }
     const ev = evaluer(u, pl);
     if (A.type==='tir' && chercherAngle(u,pl,ev)) return;

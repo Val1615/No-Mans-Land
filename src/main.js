@@ -177,6 +177,7 @@ function renderCombat() {
   const busy=!u.joueur || !!pl.path.length;
   const mode=TACTIQUES[c.mode];
   const info=[pl.pa+'/'+pl.paMax+' PA',game.state.player.hp+'/'+game.state.player.maxHp+' PV',arme];
+  if (c.prise) info.push(c.prise.consigne);
   if (pl.ebranle) info.push('Panique −'+pl.ebranle+' PA');
   if (att) {
     info.push(foe.nom+' '+foe.pv+'/'+foe.pvMax+' PV');
@@ -188,7 +189,7 @@ function renderCombat() {
     if(pv.ok) info.push(pv.effet);
     if(pv.ok && pv.confirme) info.push('Confirmer sur la cible');
   } else if (pv) info.push(pv.ok ? (game.combat.isExit(pv.i,pv.j)?'Fuir':'Aller')+' · '+pv.pa+' PA' : pv.pa ? 'Trop loin · '+pv.pa+' PA' : 'Case fermée');
-  else info.push(c.mode==='direct' ? 'Finir le tour réduit la précision adverse de '+garde(pl.pa)+' pts' : mode.effet);
+  else if (!c.prise) info.push(c.mode==='direct' ? 'Finir le tour réduit la précision adverse de '+garde(pl.pa)+' pts' : mode.effet);
   $('cbt-info').textContent = u.joueur ? info.join(' · ') : 'Tour de '+u.nom+(pl.garde?' · Garde −'+pl.garde+' pts':'')+(u.ebranle?' · Panique −'+u.ebranle+' PA':'');
   $('cbt-mode').textContent = c.mode==='direct'?'Tactique ▴':mode.nom+' ▴';
   for(const b of $('cbt-choix').children) {

@@ -307,6 +307,44 @@ console.log('PASS carnet, suivi, portraits selon les rencontres, achats et sac v
   assert.equal(s.combat,null);assert(s.flags.combat_rodeur_victoire);
   assert.equal(s.player.inv.bidon,4);
   console.log('PASS intimidation, trait, refus des bêtes, échec sans relance, victoire sans tir');
+  function laisserApprocher(lieu='dusk_q1') {
+    reset();game.setRng(()=>.99);
+    s.location=lieu;s.player.inv={bidon:4,pistolet:1};s.flags.a_debut=true;
+    assert(game.startCombat('rodeur').ok);
+    c.endTurn();
+    for(let i=0;i<150 && s.combat?.phase==='ennemi';i++) game.step(.05);
+    assert.equal(s.combat.prise?.objet,'bidon');
+    assert.equal(s.player.inv.bidon,4);
+  }
+  for(const lieu of ['dusk_q1','dusk_q2']) {
+    laisserApprocher(lieu);
+    c.attack('rodeur');assert(s.combat.prise); // coup manqué
+    c.endTurn();
+    assert.equal(s.combatLast.issue,'vol');
+    assert.equal(s.player.inv.bidon,3);
+    assert(s.flags.combat_rodeur_vol && s.flags.a_rodeur_paye);
+    assert(!data.TRIGGERS.find(t=>t.scene==='raid').if(s,()=>0));
+    game.ouvrirDialogue('poste');
+    const choix=game.currentNode().options;
+    assert.equal(choix.length,1);assert.match(choix[0].label,/rôdeur/);
+    const avant=s.player.money;game.choose(choix[0].index);
+    assert.equal(s.player.money,avant+8);
+  }
+  laisserApprocher();game.setRng(()=>0);assert(c.attack('rodeur').touche);
+  assert(!s.combat.prise);
+  laisserApprocher();
+  const r=c.unit('rodeur');
+  const q=c.reachable().find(o=>o.pa<=2 && Math.max(Math.abs(o.i-r.i),Math.abs(o.j-r.j))>1);
+  assert(c.moveTo(q.i+.5,q.j+.5).ok);assert(!s.combat.prise);
+  for(let i=0;i<300 && s.combat;i++){
+    game.step(.05);if(s.combat?.phase==='joueur'&&!c.player().path.length)c.endTurn();
+  }
+  assert.equal(s.combatLast.issue,'victoire');assert.equal(s.player.inv.bidon,4);
+  laisserApprocher();c.surrender();assert.equal(s.player.inv.bidon,3);
+  laisserApprocher();game.setRng(()=>0);c.setMode('intimider');
+  assert(c.attack('rodeur').touche);assert.equal(s.player.inv.bidon,4);
+  assert.equal(s.combatLast.issue,'victoire');
+  console.log('PASS prise du bidon annoncée, vol, interruption, recul, intimidation, livraison');
   for(const issue of ['defaite','reddition']) {
     duel();s.flags.a_debut=true;c.finish(issue);assert.equal(s.player.inv.bidon,3);
     assert(s.flags.a_rodeur_paye);
@@ -370,7 +408,11 @@ console.log('PASS carnet, suivi, portraits selon les rencontres, achats et sac v
   assert(!s.npcs.ileana.parole);game.closeDialogue();avance(5);
   assert(pos.x<x);assert(!('npcs' in game.snapshot()));
   reset();assert(!s.npcs.ileana.position);
-  dedans('mara_in',{combat_rodeur_fuite:true});
+  dedans('mara_in',{combat_rodeur_vol:true});
+  avance(5);assert.match(s.npcs.bruno.parole,/bidon/);
+  reset();dedans('bar_in',{combat_rodeur_vol:true});
+  avance(7);assert.match(s.npcs.ileana.parole,/bidon/);
+  reset();dedans('mara_in',{combat_rodeur_fuite:true});
   avance(5);assert.match(s.npcs.bruno.parole,/cognait/);
   avance(14);assert(s.vieEntendue.mara_in);
   const a=game.snapshot();reset();game.restore(a,true);

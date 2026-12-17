@@ -37,10 +37,16 @@ export function openingWeapon(player) {
 export const ENCOUNTERS = {
   rodeur: {
     nom: 'Rôdeur du désert',
+    prise: {
+      auteur: 'rodeur', objet: 'bidon', minimum: 4, cout: 1, issue: 'vol',
+      annonce: '« Garde tes trois autres, merde ! » Il agrippe une sangle.',
+      consigne: 'Il tient un bidon. Éloigne-toi du rôdeur ou touche-le avant de finir ton tour.'
+    },
     // ancres : centre de la zone 19 x 19 par lieu (docs/villes/dusk/DUSK_TOWN_POSITIONS.md) ; toute la zone est sur la carte (aucune case dans le vide)
     ancres: { dusk_q1: { x: 22.5, z: 26.5 }, dusk_q2: { x: 32.5, z: 26.5 } },
     ennemis: [{ id: 'rodeur', nom: 'Rôdeur', sprite: 'gen_rodeur', dx: 4, dz: 2, pv: 14, pa: 6, initiative: 6, arme: 'barre', competences: { melee: 45, armes: 20 }, fuitTour: 3 }],
     issues: {
+      vol: 'take:bidon;flag:a_rodeur_fait;flag:a_rodeur_paye',
       victoire: 'flag:a_rodeur_fait',                // il détale ; les bidons restent
       fuite: 'flag:a_rodeur_fait',                   // tu as couru jusqu'au bout de la rue
       reddition: 'take:bidon;flag:a_rodeur_fait;flag:a_rodeur_paye',    // tu lâches un bidon
@@ -49,6 +55,7 @@ export const ENCOUNTERS = {
     textes: {
       debut: 'Il empoigne la barre à deux mains. Les bidons sont derrière toi.',
       intimidation: 'Il lâche la barre. « Ben crève de soif avec, alors. » Tu gardes les bidons.',
+      vol: 'La sangle casse. Il détale avec un bidon. Il t’en reste trois.',
       victoire: 'Il recule, crache, et file vers les ruines.',
       fuite: 'Tu cours jusqu\u2019au bout de la rue. Il ne suit pas.',
       reddition: 'Tu poses un bidon par terre. Il le ramasse et s\u2019en va.',

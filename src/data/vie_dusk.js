@@ -10,6 +10,7 @@ export const FOYERS = {
       marche:['Anselme dit que son seau est vide.', 'Il l’a rempli ce matin.', 'Oui. Il vient de vendre le fond.'],
       clinique:['Vera a renvoyé les deux bouteilles.', 'Pleines ?', 'Vides. Elle a mis les prénoms des suivants dessus.'],
       repare:['Écoute.', 'J’entends rien.', 'Ça fait trois ans que je voulais entendre ça.'],
+      vol:['Il allait où, le type avec le bidon ?', 'Au bar.', 'Pour boire de l’eau ?', 'Il y a des chaises, Bruno.'],
       alerte:['Ça cognait dehors. J’ai fermé la porte.', 'Et le verrou ?', 'Je le tiens.']
     }
   },
@@ -20,12 +21,14 @@ export const FOYERS = {
       nuit:['Tu me réveilles si tu vois des phares ?', 'Si je vois des phares, je te couche.'],
       marche:['Tu me mets un fond d’eau ?', 'Avec ou sans reçu ?', 'Je vais finir par boire sec.'],
       repare:['Tu rinces les verres, maintenant ?', 'Depuis ce matin.', 'Je préférais quand je voyais pas le fond.'],
+      vol:['T’as vu le type avec le bidon ?', 'Il a demandé deux verres.', 'Il était tout seul.', 'Il a dit que ça faisait moins triste.'],
       alerte:['Ça venait de la rue ?', 'Oui. Laisse la chaise contre la porte.']
     }
   }
 };
 export function humeur(s,foyer) {
   const f=s.flags;
+  if (f.combat_rodeur_vol && !s.vieEntendue?.[s.location]) return 'vol';
   if (f.combat_rodeur_defaite || f.combat_rodeur_victoire || f.combat_rodeur_fuite || f.combat_rodeur_reddition) {
     if (!s.vieEntendue?.[s.location]) return 'alerte';
   }
