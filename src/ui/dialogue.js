@@ -1,3 +1,4 @@
+import { visage } from './illustrations.js';
 // Un échange = une ouverture. La mémoire locale disparaît à la fermeture ou à la restauration.
 export function dialogueUI({ $, game, sprites, options }) {
   const panel = $('dialogue'), portrait = $('dlg-portrait'), line = $('dlg-text');
@@ -28,7 +29,8 @@ export function dialogueUI({ $, game, sprites, options }) {
     log.hidden = !open; line.hidden = box.hidden = open;
     recall.textContent = open ? 'Reprendre' : 'Relire';
     recall.setAttribute('aria-expanded', String(open));
-    panel.scrollTop = open ? panel.scrollHeight : scroll;
+    if(open) log.scrollTop=log.scrollHeight;
+    panel.scrollTop = open ? 0 : scroll;
   }
   recall.onclick = () => history(log.hidden);
   line.onclick = reveal;
@@ -61,15 +63,19 @@ export function dialogueUI({ $, game, sprites, options }) {
     const npc = n.npc, id = npc.portraitDe || npc.sprite;
     const file = npc.illustration || (npc.portrait !== false && id &&
       (sprites['portrait-' + id]?.file || (id.startsWith('gen_') ? 'generated' : 'reused') + '/portrait-' + id + '.webp'));
-    portrait.hidden = !file;
-    if (file) {
+    const face = visage(id);
+    $('dlg-face').hidden = !face;
+    $('dlg-face').dataset.face = face;
+    $('dlg-sac').textContent = n.options.some(o=>o.action?.startsWith('buy:')) ? 'Acheter' : 'Sac';
+    portrait.hidden = !!face || !file;
+    if (file && !face) {
       portrait.onerror = () => { portrait.hidden = true; };
       portrait.classList.toggle('object', !!npc.illustration);
       const url = './assets/' + file;
       if (portrait.getAttribute('src') !== url) portrait.src = url;
     } else portrait.removeAttribute('src');
     $('dlg-name').textContent = npc.name;
-    $('dlg-place').textContent = game.location.name;
+    $('dlg-place').textContent = game.location.name.split('·').pop().trim();
     record(npc.name, n.text); speak(n.text);
     box.replaceChildren();
     for (const [k, o] of n.options.entries()) {
@@ -81,10 +87,16 @@ export function dialogueUI({ $, game, sprites, options }) {
         test.textContent = tag[0]; b.append(test);
       }
       b.append(document.createTextNode(o.label.slice(tag?.[0].length || 0)));
+      b.onkeydown = e => {
+        if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
+        e.preventDefault();
+        const all = box.children;
+        all[(k + (e.key==='ArrowDown'?1:-1) + all.length) % all.length].focus();
+      };
       b.onclick = () => answer(o, stamp);
       box.append(b);
     }
-    panel.scrollTop = 0;
+    panel.scrollTop = box.scrollTop = 0;
   }
   return { render, back, reveal, answer: o => answer(o, version), reading: () => !log.hidden };
 }

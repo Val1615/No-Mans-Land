@@ -7,7 +7,7 @@ import { DIALOGUES, ITEMS } from './data/dialogues_town.js';
 import { createGame } from './core/game.js';
 import { bindPumpAudio } from './ui/pompe-audio.js';
 import { dialogueUI } from './ui/dialogue.js';
-import { weaponPicker } from './ui/armes.js';
+import { inventory } from './ui/armes.js';
 import { journalQuests } from './ui/journal.js';
 import { tracked, progress, QUEST_NOTES } from './data/quests.js';
 import { createView } from './render/view.js';
@@ -16,7 +16,7 @@ import { createChargeur } from './core/chargement.js'; // optimisation (12/11) :
 import { createShell } from './ui/shell.js';
 import { sceau, retireSceau, echelleTerminal, echelleJeu, placeTerminal } from './ui/monogramme.js'; // sceau de chargement NML (canvas)
 import { buildCharacter, derived, raceFlags, ORIGIN_ITEMS, originOf } from './data/character.js';
-import { portraitUrl } from './ui/creation.js';
+import { esc as safe } from './ui/illustrations.js';
 import { placeLabels } from './ui/placement.js';
 import { steelMapHtml, isSteel, coucheOf, drawSteelFog } from './ui/carte_steel.js';
 import { createVoyage } from './core/voyage.js';
@@ -206,7 +206,7 @@ function frame(now) {
   if (nearSpot) $('act-text').textContent = nearSpot.label;
   else if (nearDoor) $('act-text').textContent = game.location.kind === 'interior' ? 'Sortir' : nearDoor.junction ? nearDoor.label : nearDoor.edge ? nearDoor.label : 'Entrer : ' + game.location.buildings.find(b => b.id === nearDoor.buildingId).label;
   placeAct();
-  $('loc').textContent = game.location.name;
+  if ($('loc').textContent !== game.location.name) $('loc').textContent = game.location.name;
   $('hp').textContent = `${s.player.hp}/${s.player.maxHp}`; $('hpbar').style.width = (100 * s.player.hp / s.player.maxHp) + '%'; const inSteel = game.location.city === 'steel'; // v12 : crédit dans Steel, dollar ailleurs
   $('money').textContent = inSteel ? `${s.player.credits || 0} cr` : `${s.player.money} $`; $('money-lbl').textContent = inSteel ? 'Crédits' : 'Dollars';
   $('inv').textContent = Object.entries(s.player.inv).map(([k, v]) => `${ITEMS[k].name} ×${v}`).join(' · ');
@@ -262,40 +262,62 @@ function trajetRame(versTerminus) { trajetEnCours = true; trajet.querySelector('
 game.on(ev => { if (ev.type === 'transition') delete game.state.flags.ml_valide; if (ev.type === 'transition' && (ev.door === 'ml_rame_quai' || ev.door === 'tm_rame_quai')) trajetRame(ev.door === 'ml_rame_quai'); });
 window.__nml = { rencontres, chargeur, lieuPret, bman, music: music.el, demarrerMusique: music.demarrer, musique: music, ostCentre: music.ostCentre, portique, debugMega, trajetActif: () => trajetEnCours, ouvrirDome, mapsMan, voyage, carteNml: nml, game, state: game.state, project: view.project, pick: view.pick, opacityOf: view.opacityOf, liseres: view.liseres, flaquesNuit: view.flaquesNuit, reflets: view.reflets, ombres: view.ombres, houppiers: view.houppiers, setCamera: view.setCamera, zoom: view.zoom, setZoom: applyZoom, view, doors: world.DOORS, npcs: world.NPCS, world };
 
-// ---------- v8 : menus Sac / Journal / Carte, interface minimale (direction A) ----------
+// ---------- Sac, journal, carte ----------
 let panelOpen = null, panelKey = '', steelCouche = null; // lot 2 : couche affichée de la carte de Steel (null = celle du joueur)
 const QUARTERS = [['dusk_q3', 1, 0], ['dusk_q1', 1, 1], ['dusk_q2', 2, 1], ['dusk_q4', 1, 2]];
-const safe = t => String(t).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+let selectedItem, selectedQuest;
 const short = id => world.LOCATIONS[id].name.split('· ')[1] || world.LOCATIONS[id].name;
 const allBuildings = () => Object.values(world.LOCATIONS).flatMap(l => (l.buildings || []).map(b => ({ ...b, loc: l.id })));
 const FLAGS = { teo_secret: 'Teo : la nuit où il dormait. Promis de me taire.', ezequiel_toit: 'Ezequiel : la jambe, le toit du blockhaus. Je n\u2019en dirai rien.', sol_vue: 'Sol : le foulard. Je n\u2019en dirai rien.' };
 function renderPanel() {
   const s = game.state, n = game.currentNode();
-  const key = panelOpen + steelCouche + JSON.stringify([s.flags, s.player.inv, s.player.money, s.player.credits, s.discovered, s.trackedQuest, s.player.preferredWeapon, !!s.combat, s.location, dialogue.reading(), n && n.options.map(o => [o.index, o.label]), Object.keys(s.seen)]);
+  const key = panelOpen + steelCouche + JSON.stringify([selectedItem, selectedQuest, s.player.hp, s.dialogue?.npc, s.dialogue?.node, s.flags, s.player.inv, s.player.money, s.player.credits, s.discovered, s.trackedQuest, s.player.preferredWeapon, !!(s.combat || s.combatPending), s.location, dialogue.reading(), n && n.options.map(o => [o.index, o.label]), Object.keys(s.seen)]);
   if (key === panelKey) return; panelKey = key; const B = $('panel-body');
+  // Préserver le défilement des listes lorsque le joueur inspecte un élément.
+  const listScroll = B.querySelector('.contenu,.dossiers')?.scrollTop || 0;
   if (panelOpen === 'sac') {
-    const items = Object.entries(s.player.inv);
-    const offers = n && !dialogue.reading() ? n.options.filter(o => o.action && o.action.startsWith('buy:')) : [];
-    const ch = s.character, RN = { humain: 'Humain', mutant: 'Mutant', augmente: 'Augmenté', cyborg: 'Cyborg' };
-    const fiche = ch ? `<div class="fiche"><img src="${portraitUrl(ch.portrait)}" alt=""><div><h3>${safe(ch.name.toUpperCase())}</h3><span class="muted">${RN[ch.race]} · PA ${ch.ap} · ${ch.implant ? 'implant d\u2019IO' : 'sans implant'}</span><div class="attrs">${Object.entries(ch.attrs).map(([k, v]) => `<span>${k.slice(0, 3).toUpperCase()} <b>${v}</b></span>`).join('')}</div></div></div>` : '';
-    B.innerHTML = fiche + weaponPicker(s) + `<div class="cols"><div><h3>SAC · ${s.player.money} $${s.player.credits ? ' · ' + s.player.credits + ' cr' : ''}</h3><ul>${items.length ? items.map(([k, v]) => `<li><span>${ITEMS[k].icon ? `<img class="ico" src="./assets/${ITEMS[k].icon}" alt="">` : ''}${ITEMS[k].name}${ITEMS[k].quest ? ' <small>QUÊTE</small>' : ''}${ITEMS[k].detail ? '<em>' + ITEMS[k].detail + '</em>' : ''}</span><span>×${v}${ITEMS[k].use ? ` <button data-use="${k}">${ITEMS[k].use.verb || 'Utiliser'}</button>` : ''}</span></li>`).join('') : '<li class="muted">Vide. De quoi acheter : 4 $ l\u2019eau chez Anselme, 3 $ chez Sol.</li>'}</ul></div>
-      <div><h3>${n ? 'ACHAT · ' + safe(n.npc.name.toUpperCase()) : 'ACHAT'}</h3>${offers.length ? '<ul>' + offers.map(o => `<li><button data-buy="${o.index}"><span>${safe(o.label.replace(/ \(\d+ \$\)/, ''))}</span><span>${o.action.split(';')[0].split(':')[2]} $</span></button></li>`).join('') + '</ul>' : '<p class="muted">Parle à un marchand pour voir ses prix. Les offres dépendent de la conversation.</p>'}</div></div>
-      <div class="desc">${items.length ? 'Ce que tu portes reste avec toi d\u2019un quartier à l\u2019autre.' : 'Rien à porter pour l\u2019instant.'}</div>`;
-    B.querySelectorAll('[data-equip]').forEach(b => b.onclick = () => {
-      if (game.combat.equip(b.dataset.equip)) { panelKey = ''; renderPanel(); }
+    const statsOpen=!!B.querySelector('.survivant details[open]');
+    const offers = n && !dialogue.reading() ? n.options.filter(o => o.action?.startsWith('buy:')) : [];
+    B.innerHTML = inventory(s, ITEMS, selectedItem, offers, n?.npc.name);
+    B.querySelector('.contenu').scrollTop = listScroll;
+    const stats=B.querySelector('.survivant details');
+    if(stats) stats.open=statsOpen;
+    B.querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
+      selectedItem=b.dataset.item;
+      renderPanel();
+      B.querySelector('[data-item][aria-pressed=true]')?.focus({preventScroll:true});
     });
-    B.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => { game.useItem(b.dataset.use); panelKey = ''; }));
-    B.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { const o = offers.find(x => x.index === +b.dataset.buy);
-      if (o) { dialogue.reveal(); if (dialogue.answer(o)) openPanel('sac'); } panelKey = ''; }));
+    B.querySelectorAll('[data-equip]').forEach(b => b.onclick = () => {
+      if (game.combat.equip(b.dataset.equip)) {
+        selectedItem=b.dataset.equip;
+        panelKey=''; renderPanel();
+      }
+    });
+    B.querySelectorAll('[data-use]').forEach(b => b.onclick = () => {
+      game.useItem(b.dataset.use); panelKey=''; renderPanel();
+    });
+    B.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const o=offers.find(x=>x.index===+b.dataset.buy);
+      if (!o || !b.isConnected || s.dialogue?.node!==nodeAtRender) return;
+      dialogue.reveal();
+      if(dialogue.answer(o)) openPanel('sac');
+    });
+    const nodeAtRender=s.dialogue?.node;
   } else if (panelOpen === 'journal') {
-    const places = allBuildings().filter(b => s.discovered[b.id]);
-    const notes = Object.keys(s.flags).filter(f => FLAGS[f]);
-    const qs = journalQuests(s);
-    notes.push(...Object.keys(QUEST_NOTES).filter(f => s.flags[f]));
-    B.innerHTML = `<h3>JOURNAL</h3>${qs}${editorStory.journalHtml()}<div class="lbl">Lieux repérés</div><ul>${places.length ? places.map(b => `<li><span>${safe(b.label)}</span><span class="muted">${safe(short(b.loc))}</span></li>`).join('') : '<li class="muted">Aucun. Les entrées sont cachées derrière les façades.</li>'}</ul>
-      <div class="desc"><div class="lbl">Notes</div>${notes.length ? notes.map(f => FLAGS[f] || QUEST_NOTES[f]).join('<br>') : '<span class="muted">Rien de noté.</span>'}</div>`;
-    B.querySelectorAll('[data-track]').forEach(b => b.onclick = () => {
-      s.trackedQuest = b.dataset.track; panelKey = ''; renderPanel();
+    const places=allBuildings().filter(b=>s.discovered[b.id]);
+    const notes=Object.entries({...FLAGS,...QUEST_NOTES}).filter(([f])=>s.flags[f]);
+    const extra = editorStory.journalHtml()
+      + (notes.length?'<details><summary>Notes · '+notes.length+'</summary><ul>'+notes.map(([,v])=>'<li>'+safe(v)+'</li>').join('')+'</ul></details>':'')
+      + (places.length?'<details><summary>Lieux repérés · '+places.length+'</summary><ul>'+places.map(b=>'<li>'+safe(b.label)+' · '+safe(short(b.loc))+'</li>').join('')+'</ul></details>':'');
+    B.innerHTML=journalQuests(s,selectedQuest,extra);
+    const list=B.querySelector('.dossiers');
+    if(list) list.scrollTop=listScroll;
+    B.querySelectorAll('[data-quest]').forEach(b => b.onclick=()=>{
+      selectedQuest=b.dataset.quest;renderPanel();
+      B.querySelector('[data-quest][aria-pressed=true]')?.focus({preventScroll:true});
+    });
+    B.querySelectorAll('[data-track]').forEach(b => b.onclick=()=>{
+      s.trackedQuest=b.dataset.track;renderPanel();
     });
     B.querySelectorAll('[data-editor-start]').forEach(b=>b.onclick=()=>{editorStory.start(b.dataset.editorStart);panelKey='';renderPanel();});
   } else if (panelOpen === 'carte' && isSteel(world, s.location)) { // lot 2 : carte de Steel par couches
@@ -313,16 +335,25 @@ function renderPanel() {
     const quarter = exit ? game.doorById(exit.target.doorId)?.location : s.location;
     for (const [id, c, r] of QUARTERS) { const here = quarter === id, known = here || s.seen[id];
       const pl = allBuildings().filter(b => b.loc === id && s.discovered[b.id]).map(b => b.label);
-      cells[r * 3 + c] = `<div class="q ${here ? 'here' : ''} ${known ? '' : 'unk'}"><b>${known ? short(id) : '?'}</b>${here ? '> ici<br>' : ''}${pl.join('<br>')}</div>`; }
+      cells[r * 3 + c] = `<div class="q ${here ? 'here' : ''} ${known ? '' : 'unk'}"><b>${known ? short(id) : '?'}</b>${here ? '// Ici<br>' : ''}${pl.map(safe).join('<br>')}</div>`; }
     B.innerHTML = `<h3>CARTE · DUSK-TOWN</h3><div class="map">${cells.join('')}</div><div class="desc muted">Nord en haut. Les quartiers se rejoignent par les bouts de rue. Au sud des Sables : les terres dévastées.</div><button class="btn-nml" id="p-nml">Carte des No Man’s Land</button>`;
     $('p-nml').addEventListener('click', () => { openPanel(panelOpen); nml.show(true); });
   }
 }
 function openPanel(name) {
   panelOpen = panelOpen === name ? null : name; panelKey = '';
+  selectedItem=selectedQuest=null;
+  $('panel').dataset.section=panelOpen||'';
+  $('panel-body').replaceChildren();
+  $('panel-body').scrollTop=0;
+  document.querySelectorAll('#sections [data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panelOpen)));
   steelCouche = null; $('panel').hidden = !panelOpen; $('panel').classList.toggle('wide', panelOpen === 'carte' && isSteel(world, game.state.location)); document.body.classList.toggle('panel-open', !!panelOpen); document.querySelectorAll('#keys [data-panel]').forEach(b => b.classList.toggle('on', b.dataset.panel === panelOpen));
   if (panelOpen) renderPanel();
 }
+$('dlg-sac').onclick=()=>openPanel('sac');
+document.querySelectorAll('#sections [data-section]').forEach(b=>b.onclick=()=>{
+  if (b.dataset.section!==panelOpen) openPanel(b.dataset.section);
+});
 function toggleMini() { document.body.classList.toggle('mini'); const on = document.body.classList.contains('mini'); $('mini').hidden = !on; $('k-mini').classList.toggle('on', on); $('k-mini').setAttribute('aria-pressed', on); $('k-mini').querySelector('.ic').dataset.ic = on ? 'discret_on' : 'discret_off'; if (on && panelOpen) openPanel(panelOpen); }
 document.querySelectorAll('#keys [data-panel]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.panel)));
 $('k-mini').addEventListener('click', toggleMini); $('panel-close').addEventListener('click', () => openPanel(panelOpen));
@@ -338,6 +369,11 @@ function placeAct() { const a = $('actions'); a.style.bottom = ''; if ($('act').
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (shell?.isOpen()) return;
+  if (game.state.dialogue && !panelOpen && !nml.open && !dialogue.reading() && ['arrowdown','arrowup'].includes(k)
+      && !e.defaultPrevented && !e.target?.closest?.('#dlg-options')) {
+    e.preventDefault();
+    $('dlg-options').querySelector(k==='arrowup'?'button:last-child':'button')?.focus(); return;
+  }
   if (game.state.dialogue && !panelOpen && !nml.open && !dialogue.reading() && !e.repeat && /^[1-9]$/.test(k)) { const b = document.querySelector(`#dlg-options button[data-n="${k}"]`); if (b) b.click(); return; }
   if (nml.open) { if (k === 'escape' || k === 'm') { e.preventDefault(); if (!nml.close()) shell.pause(); } return; } // lot 3 : carte régionale au premier plan
   if (k === 'escape') { if (panelOpen) openPanel(panelOpen); else if (game.state.dialogue) dialogue.back(); else shell.pause(); }

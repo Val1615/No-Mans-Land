@@ -188,7 +188,7 @@ const prefs = { textMode:'defilant' };
 const ui = dialogueUI({$,game,sprites,options:()=>prefs});
 reset(); door('mara_house_door'); talk('mara'); ui.render();
 const button = $('dlg-options').children[0];
-assert.match($('dlg-portrait').src,/portrait-gen_mara/);
+assert.equal($('dlg-face').dataset.face,'mara'); assert($('dlg-portrait').hidden);
 button.onclick(); assert.equal(s.dialogue.node,'start'); assert($('dlg-text').textContent.length>20);
 button.onclick(); assert.equal(s.dialogue.node,'pompe');
 button.onclick(); assert.equal(s.dialogue.node,'pompe');
@@ -215,10 +215,13 @@ for (const [tree,nodes] of Object.entries(DIALOGUES)) {
 }
 console.log('PASS entrées statiques des dialogues et références entre arbres');
 
-const { weaponPicker } = await load('src/ui/armes.js');
+const { inventory } = await load('src/ui/armes.js');
 reset(); assert(!game.combat.equip('fusil'));
 s.player.inv = {fusil:1,pistolet:1,poignard:1};
-assert.match(weaponPicker(s),/3 PA · 4–7 dégâts · 8 m utiles/);
+const pistol=inventory(s,ITEMS,'pistolet');
+for (const value of ['4–7','3 PA','8 m','Chargeur','data-equip="pistolet"']) assert(pistol.includes(value),value);
+assert(!inventory(s,ITEMS,'barre').includes('data-equip="barre"'));
+assert(!s.player.preferredWeapon);
 assert(game.combat.equip('pistolet')); resume();
 const equipment=game.snapshot();
 for(const [choice,expected] of [['pistolet','pistolet'],['mains','mains'],['','fusil'],['poignard','poignard']]) {
@@ -232,3 +235,24 @@ for(const [choice,expected] of [['pistolet','pistolet'],['mains','mains'],['','f
 game.restore(equipment); delete s.player.inv.pistolet; game.startCombat('rodeur');
 assert.equal(game.combat.player().arme,'fusil');
 console.log('PASS préparation du combat, persistance, chargeur, indisponibilité et verrouillage en combat');
+
+// Les données du carnet et du sac sont produites directement par le jeu.
+reset();
+s.flags.pompe_aide = s.flags.q_start = true;
+s.trackedQuest = 'pompe';
+assert(journalQuests(s).includes('data-face="mara"'));
+assert(journalQuests(s,'porte').includes('data-track="porte"'));
+s.flags.q_steel = true;
+const archived = journalQuests(s,'porte');
+assert(archived.includes('Affaires classées') && !archived.includes('data-track="porte"'));
+s.flags.rappel_debut = true;
+assert(!journalQuests(s,'rappel').includes('data-face="isaure"'));
+s.flags.rappel_pistes = true;
+assert(journalQuests(s,'rappel').includes('data-face="isaure"'));
+s.player.inv = {water:2, fusil:1};
+const offerHtml = inventory(s,ITEMS,'water',[{index:3, action:'buy:water:4', label:'Eau (4 $)'}],'A & B');
+for (const value of ['data-buy="3"', '4 $', 'A &amp; B', '×2', 'data-art="water"']) assert(offerHtml.includes(value),value);
+assert(!inventory(s,ITEMS,'water').includes('data-buy='));
+game.startCombat('rodeur');
+assert(!inventory(s,ITEMS,'fusil').includes('data-equip='));
+console.log('PASS carnet, suivi, portraits selon les rencontres, achats et sac verrouillé en combat');

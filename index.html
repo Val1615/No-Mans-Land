@@ -23,36 +23,47 @@
 </script>
 <canvas id="view"></canvas>
 <div id="labels"></div>
-<!-- v8 : interface « radio de récupération » (docs/ui/propositions/direction-A.png). Cadres fins, fonds semi-transparents, ambre réservé au texte. -->
-<div id="hud" class="rp">
+<!-- Interface de jeu -->
+<div id="hud">
   <div class="cell"><div class="lbl">Points de vie</div><b id="hp"></b><div class="bar"><i id="hpbar"></i></div></div>
   <div class="cell"><div class="lbl" id="money-lbl">Dollars</div><b id="money"></b></div>
   <div class="cell nilo"><img id="nilo-portrait" src="./assets/reused/portrait-nilo.webp" alt=""><div><div class="lbl">Compagnon</div><span id="nilo"></span></div></div>
   <span id="inv" hidden></span>
 </div>
-<div id="locbox" class="rp"><span id="loc"></span><span class="tag" title="Prototype">PROTO</span></div>
-<div id="obj" class="rp" hidden title="Objectif (toucher pour déplier)"><span class="lbl">OBJECTIF</span> <span id="obj-text"></span></div>
+<div id="locbox"><span id="loc"></span></div>
+<div id="obj" hidden title="Objectif (toucher pour déplier)"><span class="lbl">OBJECTIF</span> <span id="obj-text"></span></div>
 <div id="mini" class="mono" hidden></div>
 <div id="msg" class="mono" role="status" aria-live="polite"></div>
-<div id="actions"><button id="act" class="rp" hidden><i class="ic" data-ic="entrer" aria-hidden="true"></i><span id="act-text"></span><u class="key">E</u></button></div>
+<div id="actions"><button id="act" hidden><i class="ic" data-ic="entrer" aria-hidden="true"></i><span id="act-text"></span><u class="key">E</u></button></div>
 <!-- lot 1 interface : rangée compacte d'icônes (assets/ui/icons d'Ocre, teintées en CSS par mask-image), touche en petit, réductible (Tab) -->
 <nav id="keys" aria-label="Menus">
-  <button id="k-menu" class="rp" aria-label="Menu" title="Menu (Échap)"><i class="ic" data-ic="menu"></i><u class="key">Échap</u><span class="sr">Menu</span></button><button id="k-sac" class="rp" data-panel="sac" aria-label="Sac" title="Sac (I)"><i class="ic" data-ic="sac"></i><u class="key">I</u><span class="sr">Sac</span></button><button id="k-journal" class="rp" data-panel="journal" aria-label="Journal" title="Journal (J)"><i class="ic" data-ic="journal"></i><u class="key">J</u><span class="sr">Journal</span></button><button id="k-carte" class="rp" data-panel="carte" aria-label="Carte" title="Carte (M)"><i class="ic" data-ic="carte"></i><u class="key">M</u><span class="sr">Carte</span></button><button id="k-son" class="rp" aria-pressed="false" aria-label="Son" title="Son (S)"><i class="ic" data-ic="son_on"></i><u class="key">S</u><span class="sr">Son</span></button><button id="k-mini" class="rp" aria-pressed="false" aria-label="Discret" title="Mode discret (H)"><i class="ic" data-ic="discret_off"></i><u class="key">H</u><span class="sr">Discret</span></button><button id="k-fold" class="rp" aria-expanded="true" aria-label="Replier la barre" title="Replier / déplier (Tab)"><i class="ic" data-ic="replier"></i><u class="key">Tab</u></button>
+  <button id="k-menu" aria-label="Menu" title="Menu (Échap)"><i class="ic" data-ic="menu"></i><u class="key">Échap</u><span class="sr">Menu</span></button><button id="k-sac" data-panel="sac" aria-label="Sac" title="Sac (I)"><i class="ic" data-ic="sac"></i><u class="key">I</u><span class="sr">Sac</span></button><button id="k-journal" data-panel="journal" aria-label="Journal" title="Journal (J)"><i class="ic" data-ic="journal"></i><u class="key">J</u><span class="sr">Journal</span></button><button id="k-carte" data-panel="carte" aria-label="Carte" title="Carte (M)"><i class="ic" data-ic="carte"></i><u class="key">M</u><span class="sr">Carte</span></button><button id="k-son" aria-pressed="false" aria-label="Son" title="Son (S)"><i class="ic" data-ic="son_on"></i><u class="key">S</u><span class="sr">Son</span></button><button id="k-mini" aria-pressed="false" aria-label="Discret" title="Mode discret (H)"><i class="ic" data-ic="discret_off"></i><u class="key">H</u><span class="sr">Discret</span></button><button id="k-fold" aria-expanded="true" aria-label="Replier la barre" title="Replier / déplier (Tab)"><i class="ic" data-ic="replier"></i><u class="key">Tab</u></button>
 </nav>
 <div id="zoom" aria-label="Zoom"><button id="zoom-out" type="button" aria-label="Dézoomer" title="Dézoomer (−)">−</button><button id="zoom-in" type="button" aria-label="Zoomer" title="Zoomer (+)">+</button></div>
-<!-- Combat C1 : liseré ambre, file d'initiative (haut gauche), PA / PV (bas gauche), actions (bas droite). Rien dans le tiers central. -->
-<div id="cbt" hidden><div id="cbt-file" class="rp"></div><div id="cbt-res" class="rp"><div class="lbl">PA</div><div id="cbt-pa"></div><div id="cbt-info" class="muted"></div></div>
-  <div id="cbt-actions"><button id="cbt-recharger" class="rp">Recharger</button><button id="cbt-end" class="rp">Fin du tour</button><button id="cbt-rendre" class="rp">Se rendre</button></div></div>
-<section id="panel" class="rp" hidden><button id="panel-close" aria-label="Fermer">×</button><div id="panel-body"></div></section>
-<div id="dialogue" class="rp" hidden role="dialog" aria-modal="false" aria-labelledby="dlg-name">
-  <div class="who"><img id="dlg-portrait" alt=""><div class="dlg-heading"><div id="dlg-place"></div><div id="dlg-name"></div></div>
-    <button id="dlg-recall" aria-controls="dlg-log" aria-expanded="false">Relire</button>
-    <button id="dlg-close" aria-label="Fermer">×</button>
+<!-- Combat C1 : file d'initiative (haut gauche), PA / PV (bas gauche), actions (bas droite). Rien dans le tiers central. -->
+<div id="cbt" hidden><div id="cbt-file"></div><div id="cbt-res"><div class="lbl">PA</div><div id="cbt-pa"></div><div id="cbt-info" class="muted"></div></div>
+  <div id="cbt-actions"><button id="cbt-recharger">Recharger</button><button id="cbt-end">Fin du tour</button><button id="cbt-rendre">Se rendre</button></div></div>
+<section id="panel" hidden aria-label="Carnet de voyage" role="dialog" aria-modal="true">
+  <nav id="sections" aria-label="Sections">
+    <button data-section="sac">Sac</button><button data-section="journal">Journal</button><button data-section="carte">Carte</button>
+    <button id="panel-close" aria-label="Fermer">×</button>
+  </nav>
+  <div id="panel-body"></div>
+</section>
+<section id="dialogue" hidden role="dialog" aria-labelledby="dlg-name">
+  <div id="dlg-figure"><span class="buste" id="dlg-face" hidden></span><img id="dlg-portrait" alt="" hidden></div>
+  <div class="parole">
+    <header><strong id="dlg-name"></strong><span id="dlg-place"></span></header>
+    <p id="dlg-text"></p>
+    <div class="actions-parole">
+      <button id="dlg-recall" aria-controls="dlg-log" aria-expanded="false">Relire</button>
+      <button id="dlg-sac">Sac</button>
+      <button id="dlg-close" aria-label="Fermer la conversation" title="Fermer">×</button>
+    </div>
   </div>
-  <div id="dlg-log" hidden></div>
-  <p id="dlg-text"></p>
+  <div id="dlg-log" hidden tabindex="0"></div>
   <div id="dlg-options"></div>
-</div>
+</section>
 <!-- v10 lot 1 : menu principal / pause, sauvegardes, options -->
 <div id="menu" class="term booting b-off t-attend">
   <div class="m-bg"></div>
@@ -94,7 +105,7 @@ TERMINAL CITOYEN  HC-2175-TA
   <img id="t-cadre" class="t-cadre" alt="" aria-hidden="true" draggable="false">
 </div>
 <!-- lots 2 et 3 interface : carte des No Man's Land, voyage case par case (fond, brouillard et icônes d'Ocre) -->
-<section id="nml" class="rp" hidden aria-label="Carte des No Man's Land">
+<section id="nml" hidden aria-label="Carte des No Man's Land">
   <header><h3>NO MAN'S LAND</h3><span id="nml-heure" class="mono"></span><span id="nml-etat" class="muted"></span><button id="nml-close" aria-label="Fermer">×</button></header>
   <div id="nml-vue"><div id="nml-plan"><img id="nml-fond" alt="Carte des No Man's Land" draggable="false"><svg id="nml-svg" viewBox="0 0 2200 2000" preserveAspectRatio="none" aria-hidden="true"></svg><canvas id="nml-fog" aria-hidden="true"></canvas><div id="nml-lieux"></div><img id="nml-moi" src="./assets/ui/maps/icones/joueur_48.png" alt="Toi"></div></div>
   <footer><span id="nml-dest"></span><span class="b"><button id="nml-zoom" aria-label="Zoom">+</button><button id="nml-entrer" hidden></button><button id="nml-halte" hidden>Halte</button><button id="nml-partir" hidden>Partir</button></span></footer>
