@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --experimental-vm-modules tests/dusk-story.mjs && npm run test:editor",
+    "test": "node --experimental-vm-modules tests/dusk-story.mjs && npm run test:editor && node --experimental-vm-modules tests/detours.mjs",
     "test:editor": "node --experimental-vm-modules tests/editor-integration.mjs && node --experimental-vm-modules tests/editor-github.mjs && node --experimental-vm-modules tests/editor-render.mjs"
   },
   "keywords": [],

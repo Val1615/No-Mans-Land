@@ -51,7 +51,7 @@ QUESTS.push({
 }, {
   id: 'eau', title: 'L’eau du poste', source: 'Sol · Les Sables', end: 'a_fini',
   visible: s => s.flags.a_debut,
-  steps: [{ done: 'a_debut', text: 'Charger les bidons de Sol' }, { done: 'a_fini', text: 'Livrer l’eau derrière les sacs de sable au bout du Transit' }]
+  steps: [{ done: 'a_debut', text: 'Charger les bidons de Sol' }, { done:'a_repris', text:'Facultatif · Fouiller la caisse derrière la ruine au sud de La Pompe', show:s=>!!(s.flags.a_piste||s.flags.a_comptoir||s.flags.a_volet)&&!s.flags.a_fini }, { done: 'a_fini', text: 'Livrer l’eau derrière les sacs de sable au bout du Transit' }]
 }, {
   id: 'dette', title: 'L’ardoise', source: 'Hector · Le Passage', end: 'b_fini',
   visible: s => s.flags.b_debut,
@@ -76,6 +76,11 @@ Object.assign(QUEST_NOTES, {
   pompe_clinique: 'Mara · J’ai fait porter ma part à Vera.',
   pompe_soin: 'Vera · Soins reçus en échange de l’eau.',
   pompe_cric: 'Anselme · Il m’a prêté le cric contre le service rendu.',
+  a_volet: 'Chez Mara · Bruno a reconnu deux encoches sur le bidon caché derrière la ruine.',
+  a_comptoir: 'Le Passage · Ileana et Hector ont parlé d’un bidon marqué dans une caisse derrière la ruine.',
+  a_repris: 'La Pompe · La sangle est renouée. Les quatre bidons sont là.',
+  ag_entendu: 'Asia-Ground · La porteuse conseille de longer le mur sud de Lower-Town vers l’est.',
+  ag_indice: 'Lower-Town · La ruelle rejoint China Lake sans passer devant Ah-Lam.',
   a_garde: 'Le Transit · J’ai gardé le quatrième bidon.',
   b_outils: 'Ezequiel · Il m’a donné ses clés.',
   b_paye_moi: 'Ezequiel · J’ai réglé son ardoise.'

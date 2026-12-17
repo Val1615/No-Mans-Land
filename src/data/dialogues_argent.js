@@ -19,7 +19,7 @@ export const DIALOGUES_ARGENT = {
     lourd: { text: 'C\'est lourd pour eux aussi, de crever de soif. Douze. Je n\'ai pas d\'autre prix.', options: [
       { label: 'Bon. Donne.', action: 'give:bidon:4;flag:a_debut', next: 'parti' },
       { label: 'Trouve quelqu\'un d\'autre.', next: 'end' } ] },
-    parti: { text: 'Les bouchons sont serrés, ne les touche pas. Si un bidon arrive à moitié vide, ils le verront, et moi je le saurai.', options: [
+    parti: { text: 'Deux encoches sous chaque bouchon. Ma marque. Ne les ouvre pas. Si un bidon arrive à moitié vide, ils le verront, et moi je le saurai.', options: [
       { label: 'Compris.', next: 'end' } ] },
     // Retour chez Sol (option : if: 'a_fini')
     retour: { text: 'Ils m\'ont fait passer le mot. Merci.', alt: [ { if: 'a_garde', text: 'Il manquait un bidon. Tu croyais que personne ne compterait ? Ils sont trois là-dedans, ils comptent tout. Bois ton eau, tu l\'as payée. Moi, je ne te confie plus rien.' } ], options: [
@@ -55,10 +55,10 @@ export const DIALOGUES_ARGENT = {
   // Le poste du bord. Une voix derrière les sacs de sable. Pas de sprite (scène, comme la porte d'acier).
   poste: {
     start: { text: 'Une voix basse, derrière les sacs : « C\'est Sol qui t\'envoie ? Pose-les contre le mur et recule de trois pas. »', options: [
-      { label: 'Poser les quatre bidons.', if: 'inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;take:bidon;gain:12;flag:a_fini', next: 'merci' },
-      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: 'inv:bidon<=3&a_rodeur_paye|inv:bidon<=3&combat_rodeur_defaite|inv:bidon<=3&combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
-      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: 'inv:bidon<=3&!a_rodeur_paye&!combat_rodeur_defaite&!combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
-      { label: 'En poser trois. Garder le dernier pour moi.', if: 'inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;gain:8;give:water;flag:a_fini;flag:a_garde', next: 'compte' } ] },
+      { label: 'Poser les quatre bidons.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;take:bidon;gain:12;flag:a_fini', next: 'merci' },
+      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&a_rodeur_paye|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_defaite|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
+      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&!a_rodeur_paye&!combat_rodeur_defaite&!combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
+      { label: 'En poser trois. Garder le dernier pour moi.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;gain:8;give:water;flag:a_fini;flag:a_garde', next: 'compte' } ] },
     merci: { text: 'Une main passe entre deux sacs et laisse des billets roulés sur le rebord. Douze. « Dis à Sol que la petite va mieux. »', options: [
       { label: 'Je lui dirai.', next: 'end' } ] },
     excuse: { text: 'Un silence. « Trois, alors. On paie ce qui arrive. » Huit dollars sur le rebord.', options: [

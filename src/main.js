@@ -4,9 +4,10 @@ import {applyEditorProject,loadPublishedMaps} from './core/editor-maps.js';
 import { chargerCatalogue } from './core/catalogue.js';
 import {bindEditorStory} from './core/editor-story.js'; // v7 : toute la ville (Q1 + Q2-Q4)
 import { DIALOGUES, ITEMS } from './data/dialogues_town.js';
-import { TACTIQUES, COMBAT } from './data/combat.js';
+import { TACTIQUES, COMBAT, ENCOUNTERS } from './data/combat.js';
 import { garde } from './core/tactiques.js';
 import { createGame } from './core/game.js';
+import { bindDetoursAudio } from './ui/detours-audio.js';
 import { bindPumpAudio } from './ui/pompe-audio.js';
 import { dialogueUI } from './ui/dialogue.js';
 import { inventory } from './ui/armes.js';
@@ -177,7 +178,16 @@ function renderCombat() {
   const busy=!u.joueur || !!pl.path.length;
   const mode=TACTIQUES[c.mode];
   const info=[pl.pa+'/'+pl.paMax+' PA',game.state.player.hp+'/'+game.state.player.maxHp+' PV',arme];
-  if (c.prise) info.push(c.prise.consigne);
+  if (c.phares) info.push('Les phares tournent. Il va fuir.');
+  else if (c.prise) info.push(c.prise.consigne);
+  else if (c.id==='sol_moteur') info.push('Le moteur approche. Un tir attirera le camion.');
+  if (ENCOUNTERS[c.id]?.positions && !att && !busy) {
+    const tireur=game.combat.unit('tireur'), guetteur=game.combat.unit('guetteur');
+    if(tireur?.actif && guetteur?.actif)
+      info.push(tireur.protege && game.combat.evaluerDe(tireur.id,pl.id).raison==='allie_sur_axe'
+        ? 'Le guetteur gêne le tir. Le tireur va chercher un angle.'
+        : 'Orange · guetteur. Rouge · tireur.');
+  }
   if (pl.ebranle) info.push('Panique −'+pl.ebranle+' PA');
   if (att) {
     info.push(foe.nom+' '+foe.pv+'/'+foe.pvMax+' PV');
@@ -204,6 +214,7 @@ function renderCombat() {
   $('cbt-recharger').disabled = busy || !A.chargeur || pl.charge>=A.chargeur || pl.pa<COMBAT.coutRecharger;
 }
 $('act').addEventListener('click', () => nearSpot ? game.useSpot(nearSpot.id) : nearDoor && game.useDoor(nearDoor.id));
+bindDetoursAudio(game, $('music'), () => shell?.options.sfx);
 bindPumpAudio(game, $('music'), () => shell?.options.sfx);
 const dialogue = dialogueUI({ $, game, sprites, options: () => shell?.options });
 let last = performance.now(), lastRegion;
@@ -470,6 +481,13 @@ shell = createShell({ game, world, $, applyOptions, terminal: window.__nmlMenu &
   { const id = new URLSearchParams(location.search).get('rencontre'); if (id && !rencontreUrl) { rencontreUrl = true; setTimeout(() => { const r = rencontres.entrerMaintenant(id); if (!r.ok) say('Rencontre inconnue : ' + id); }, 400); } } // ?rencontre=<id> : scène forcée (test, DEV)
   const wantMini = shell.options.minimal; if (wantMini !== document.body.classList.contains('mini')) toggleMini();
 } });
+const lancement = new URLSearchParams(location.search);
+if (lancement.get('dev')==='1' && lancement.has('essai')) {
+  const nom=lancement.get('essai');
+  import('./core/detours.js').then(({ETAPES,lancerEssai})=>{
+    if (Object.hasOwn(ETAPES,nom)) shell.essai(ETAPES[nom][0],()=>lancerEssai(game,nom));
+  });
+}
 game.on(ev => {
   if (ev.type !== 'transition') return;
   const L = world.LOCATIONS[ev.to];

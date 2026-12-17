@@ -48,7 +48,7 @@ export const LOCATIONS_ASIA = {
       { x: 17.5, z: 13, rx: 2, rz: 1.6, color: WOK, i: 0.8, flicker: true }, { x: 22, z: 16, rx: 2.4, rz: 2, color: LAMPE, i: 0.55 }, { x: 31, z: 16, rx: 2.4, rz: 2, color: LAMPE, i: 0.55 },
       { x: 24, z: 22, rx: 3, rz: 2.4, color: LAMPE, i: 0.5 }, { x: 5, z: 19.5, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.5 }, { x: 5, z: 29, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.45 },
       { x: 42, z: 24, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.45 }, { x: 23, z: 10, rx: 1.6, rz: 0.8, color: CYAN, i: 0.5 }, { x: 44, z: 33, rx: 2.4, rz: 2, color: LAMPE, i: 0.35 } ],
-    extras: [ ...[[16, 17], [19, 23], [27, 23.6], [33, 17.6], [10, 8.4]].map(([x, z], i) => ({ sprite: `st_civil${(i + 2) % 6}`, x, z, face: i % 2 ? 1 : -1, role: 'client' })) ],
+    extras: [ ...[[16, 17], [33, 17.6], [10, 8.4]].map(([x, z], i) => ({ sprite: `st_civil${(i + 2) % 6}`, x, z, face: i % 2 ? 1 : -1, role: 'client' })) ],
     walkers: [ { sprite: 'st_civil1', path: [[2, 8.4], [46, 8.4]], speed: 0.8, t0: 4 }, { sprite: 'st_civil4', path: [[19, 18.6], [33, 18.6]], speed: 0.6, t0: 12 },
       { sprite: 'st_civil2', path: [[37, 33], [37, 26], [46, 26]], speed: 0.7, t0: 22 } ],
     spawn: { player: { x: 8, z: 1 }, companion: { x: 9, z: 1.5 } }, city: 'steel',
@@ -77,13 +77,16 @@ export const DOORS_ASIA = [
   J('c_sud_est', 'steel_center', 132, 82, 131, 82, 'a_escalier', 'Mille Marches (Asia-Ground)', [], { labelPos: [129, 82] }), // Center-Town v2 : bout est du trottoir sud de l'av. E-O
   // [plan] lot 3 : le Barrage s'ouvre contre 20 cr payés à Ah-Lam (la quête de Mei et le laissez-passer viendront au lot 4). China Lake reste joignable sans argent par Lower-Town (l_sud_est).
   J('a_sud', 'steel_asia', 24, 36, 24, 35, 'k_nord', 'Le Barrage (China Lake)', [{ test: s => !!s.flags.cl_barrage, reason: 'barrage',
-    text: 'Des caisses en travers de la rue, trois types assis dessus. Ah-Lam tend la main : vingt crédits, ou tu fais demi-tour.' }]),
+    text: s => 'Ah-Lam tend la main devant les caisses. « '+(s.flags.cl_barrage_30?'Trente':s.flags.cl_barrage_10?'Dix':'Vingt')+' crédits, ou tu fais demi-tour. »' }]),
   DOOR('ag_lau_door', 'ag_lau', 5, 18, 'lau_in_door'), OUT('lau_in_door', 'lau_in', 10, 8, 'ag_lau_door'),
   DOOR('ag_okafor_door', 'ag_okafor', 5, 28, 'okafor_in_door'), OUT('okafor_in_door', 'okafor_in', 10, 8, 'ag_okafor_door'),
   DOOR('ag_bureau_door', 'ag_bureau', 42, 23, 'emplacements_in_door'), OUT('emplacements_in_door', 'emplacements_in', 10, 8, 'ag_bureau_door'),
   DOOR('ag_mei_door', 'ag_mei', 15.25, 13.5, 'mei_in_door'), OUT('mei_in_door', 'mei_in', 10, 8, 'ag_mei_door'), // arrière du stand (sert à la quête plus tard)
 ];
 export const NPCS_ASIA = [ // sprites PROVISOIRES (réemplois) ; positions intérieures du plan §2
+  // Deux clients de la foule ont maintenant une tâche et une voix.
+  { id:'ag_livreur', name:'Livreur', sprite:'st_civil3', location:'steel_asia', x:22, z:27, faceTo:[24,31], dialogue:'ag_livreur' },
+  { id:'ag_porteur', name:'Porteuse', sprite:'st_civil4', location:'steel_asia', x:25.5, z:30.5, faceTo:[24,31], dialogue:'ag_porteur' },
   { id: 'ag_mei', name: 'Mei Tran', sprite: 'gen_ag_mei', location: 'steel_asia', x: 15.2, z: 11.2, faceTo: [15.2, 16], dialogue: 'ag_mei' },     // derrière son stand, côté nord [plan]
   { id: 'ag_lau', name: 'Hana Lau', sprite: 'gen_ag_lau', location: 'lau_in', x: 4, z: 2, faceTo: [5, 8], dialogue: 'ag_lau' },
   { id: 'ag_okafor', name: 'Okafor', sprite: 'gen_ag_okafor', location: 'okafor_in', x: 6, z: 2, faceTo: [5, 8], dialogue: 'ag_okafor' },
@@ -97,10 +100,15 @@ const D = (t1, t2, t3, svc = []) => ({ start: { text: t1, options: [ ...svc, { l
   servi: { text: 'Voilà. Mange chaud, ça tient au corps.', options: [ { label: 'Merci.', next: 'end' } ] },
   pauvre: { text: 'Pas assez de crédits. Reviens quand tu en as.', options: [ { label: 'Au revoir.', next: 'end' } ] } });
 export const DIALOGUES_ASIA = {
+  ag_livreur: {start:{text:'Le patron paie les frais sur reçu. Ah-Lam prend les crédits et garde le papier.',options:[
+    {label:'Tu livres comment ?',next:'chemin'},{label:'Bon courage.',next:'end'}]},
+    chemin:{text:'Au nord, à Lower-Town. De là, longe le mur sud vers l’est. Je ressors à China Lake sans un crédit de moins.',options:[{label:'Merci.',action:'flag:ag_indice',next:'end'}]}},
+  ag_porteur: {start:{text:'Pose ça loin des caisses. Si ça touche son barrage, il appelle ça des frais de stockage.',options:[
+    {label:'Et pour passer sans payer ?',next:'ag_livreur/chemin'},{label:'Je passe mon chemin.',next:'end'}]}},
   // Barrage (docs/dialogues/AH_LAM_BARRAGE.md, Ocre 69f4e73) : Discours (parole:4, palier 3 = dix crédits) ou Intimider (jet opposé à sa Volonté 4), un seul essai.
   // Prix mémorisé : cl_barrage_10 (dix), cl_barrage_30 (trente). La ruelle de Lower-Town reste le passage gratuit.
   ag_ahlam: { start: { text: 'Vingt crédits pour passer. Le march\u00e9, faut bien l\u2019entretenir.',
-      alt: [ { if: 'cl_barrage_30&!cl_barrage', text: 'Toujours trente. J\u2019ai bonne m\u00e9moire.' }, { if: 'cl_barrage_10&!cl_barrage', text: 'Dix, on avait dit. Je retiens.' } ], options: [
+      alt: [ { if: 'cl_barrage', text:'Je t’ai déjà laissé passer. Tu veux quoi, un reçu ?' }, { if: 'cl_barrage_30&!cl_barrage', text: 'Toujours trente. J\u2019ai bonne m\u00e9moire.' }, { if: 'cl_barrage_10&!cl_barrage', text: 'Dix, on avait dit. Je retiens.' } ], options: [
       { label: 'Payer 20 cr.', action: 'paycr:20;flag:cl_barrage', next: 'paye', if: '!cl_barrage&!cl_barrage_10&!cl_barrage_30' },
       { label: 'Payer 10 cr.', action: 'paycr:10;flag:cl_barrage', next: 'paye', poor: 'pauvre10', if: '!cl_barrage&cl_barrage_10' },
       { label: 'Payer 30 cr.', action: 'paycr:30;flag:cl_barrage', next: 'paye', poor: 'pauvre30', if: '!cl_barrage&cl_barrage_30' },
@@ -108,8 +116,10 @@ export const DIALOGUES_ASIA = {
         test: 'parole:4', partial: 'dix', partialAt: 3, pass: 'parle_ok', fail: 'parle_rate' },
       { label: '[Intimider] Regarde-moi bien. Tu veux vraiment compter mes pi\u00e8ces ?', if: '!cl_barrage&!ahlam_tente', action: 'flag:ahlam_tente',
         test: 'intimider:4', opposed: 'volonte', pass: 'peur_ok', fail: 'trente' },
+      { label:'Le livreur a récupéré son tampon ?', if:'ag_entendu&!cl_barrage', next:'tampon' },
       { label: 'Et si je ne paie pas ?', next: 'non', if: '!cl_barrage' },
       { label: 'Je repasse.', next: 'deja', if: 'cl_barrage' }, { label: 'Au revoir.', next: 'end' } ] },
+    tampon: {text:'Son tampon, oui. La ruelle est toujours là, à l’est du foyer de Lower-Town. Va voir combien de temps tu gagnes à pied.',options:[{label:'Je vais voir.',action:'flag:ag_indice',next:'end'}]},
     parle_ok: { enter: 'flag:cl_barrage', text: '\u2026 T\u2019as pas tort. Passe. Et fais pas d\u2019histoires.', options: [ { label: 'Au revoir.', action: 'flag:cl_barrage', next: 'end' } ] },
     dix: { enter: 'flag:cl_barrage_10', text: 'Bon. Dix, et on n\u2019en parle plus.', options: [
       { label: 'Payer 10 cr.', action: 'paycr:10;flag:cl_barrage', next: 'paye', poor: 'pauvre10' }, { label: 'Au revoir.', action: 'flag:cl_barrage_10', next: 'end' } ] },

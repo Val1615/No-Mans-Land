@@ -415,7 +415,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     if(foyer) {
       const clinique=loc.id==='clinic_in';
       const lampe=new THREE.PointLight(clinique?'#e1f4ff':'#ffb25f',12,6,2);
-      lampe.position.set(loc.size.w*.46,2.1,loc.size.d*.54);
+      // La lampe porte sur la table, le comptoir ou le poste de soin.
+      const poste={bar_in:[4,2.4],mara_in:[2.5,2],clinic_in:[4.4,2.6]}[loc.id];
+      lampe.position.set(poste?.[0]??loc.size.w*.46,2.1,poste?.[1]??loc.size.d*.54);
       world.add(lampe);
       return applyLight({bg:jour.bg,hemi:['#ecd6c4','#514138',1.05-.35*jour.lune],sun:['#ffddbd',1.05-.45*jour.lune]});
     }
@@ -974,7 +976,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
   }
   function spriteOcclusion() {
     for (const s of bsprites) s.userData.targetOpacity = 1;
-    for (const a of [player, companion]) { if (!a.visible) continue; const ai = actorItem(a);
+    // Une cible derrière une façade doit rester lisible, y compris au premier tour.
+    const acteurs = [player, companion, ...(cbt?.enemies || [])];
+    for (const a of acteurs) { if (!a.visible) continue; const ai = actorItem(a);
       for (const s of bsprites) { const bi = bills.find(b => b.obj === s);
         if (bi.cover) { const m = 1.5; if (a.position.x > bi.x0 - m && a.position.x < bi.x1 + m && a.position.z > bi.z0 - m && a.position.z < bi.z1 + m) s.userData.targetOpacity = 0.3; continue; } // halle : transparente dès l'emprise ou à 1,5 m
         if (!inFront(bi, ai)) continue;
@@ -1002,7 +1006,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       for (const a of [player, companion]) { if (!a.visible || !inFront(bi, actorItem(a))) continue; const q = scr(new THREE.Vector3(a.position.x, 0.9, a.position.z));
         if (q.x > r.x0 && q.x < r.x1 && q.y > r.y0 && q.y < r.y1) o.userData.targetOpacity = 0.3; }
       const m = o.material; m.opacity += (o.userData.targetOpacity - m.opacity) * 0.3; for (const e of bi.extra) if (e.userData.neon || e.userData.fenetre || e.userData.pulse) e.userData.fondu = m.opacity; else if (e.userData.reflet) e.material.opacity = m.opacity * e.userData.kJour; else e.material.opacity = m.opacity; }
-    for (const s of bsprites) { const m = s.material; m.opacity += (s.userData.targetOpacity * (s.userData.kJour ?? 1) - m.opacity) * 0.3; for (const b of bills) if (b.obj === s) for (const e of b.extra) if (e.userData.neon || e.userData.fenetre || e.userData.pulse || e.userData.projecteur) e.userData.fondu = m.opacity; else if (e.userData.reflet) e.material.opacity = m.opacity * e.userData.kJour; else if (e.userData.ecran) e.material.opacity = Math.min(1, m.opacity * (e.userData.beatOp ?? 0.9)); else e.material.opacity = Math.min(0.9, m.opacity); }
+    for (const s of bsprites) { const m = s.material;
+      if (game.state.combat && s.userData.targetOpacity===0.3) s.userData.targetOpacity=0.1;
+      m.opacity += (s.userData.targetOpacity * (s.userData.kJour ?? 1) - m.opacity) * 0.3; for (const b of bills) if (b.obj === s) for (const e of b.extra) if (e.userData.neon || e.userData.fenetre || e.userData.pulse || e.userData.projecteur) e.userData.fondu = m.opacity; else if (e.userData.reflet) e.material.opacity = m.opacity * e.userData.kJour; else if (e.userData.ecran) e.material.opacity = Math.min(1, m.opacity * (e.userData.beatOp ?? 0.9)); else e.material.opacity = Math.min(0.9, m.opacity); }
   }
   // v6 : un meuble devant un personnage (joueur, compagnon, PNJ en dialogue) qui le cache au pixel passe à 35 %.
   function furnitureOcclusion() {
@@ -1244,8 +1250,8 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const cost = document.createElement('div'); cost.className = 'wlabel cbt-cost'; labelLayer.appendChild(cost);
       const enemies = c.units.filter(u => !u.joueur).map(u => { const sp = spriteMesh(u.sprite, null, true, u.sens); sp.material.depthTest = false; sp.material.transparent = true; if (u.gabarit) sp.material.color.set('#8e8e8e'); if(light.actor) sp.material.color.set(light.actor); sp.userData.unit = u.id; world.add(sp); npcSprites.push(sp); sp.userData.rim = liseré(sp, world); return sp; });
       // anneau ennemi toujours visible (haillons couleur sable sur le sable) : liseré sombre + anneau rouge
-      const rings = enemies.map(() => { const g2 = new THREE.Group(); const a = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32).rotateX(-Math.PI / 2), mk('#1a1208', 0.55)); a.renderOrder = 4;
-        const b = new THREE.Mesh(new THREE.RingGeometry(0.37, 0.46, 32).rotateX(-Math.PI / 2), mk('#e0503c', 0.9)); b.renderOrder = 5; b.position.y = 0.002; g2.add(a, b); group.add(g2); return g2; });
+      const rings = enemies.map(enemy => { const g2 = new THREE.Group(); const a = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32).rotateX(-Math.PI / 2), mk('#1a1208', 0.55)); a.renderOrder = 4;
+        const b = new THREE.Mesh(new THREE.RingGeometry(0.37, 0.46, 32).rotateX(-Math.PI / 2), mk(enemy.userData.unit==='guetteur'?'#ffb438':'#e0503c', 0.9)); b.renderOrder = 5; b.position.y = 0.002; g2.add(a, b); group.add(g2); return g2; });
       cbt = { id: c, group, reach, pathL, tgt, cost, enemies, rings, key: '' }; }
     for (const e of cbt.enemies) { const u = c.units.find(q => q.id === e.userData.unit); e.visible = u.actif; e.position.set(u.x, 0, u.z); const rg = cbt.rings[cbt.enemies.indexOf(e)]; rg.visible = u.actif; rg.position.set(u.x, 0.045, u.z); if (u.heading !== undefined) face(e, u.heading); }
     const pl = c.units.find(u => u.joueur), mine = c.phase === 'joueur' && c.units[c.actif] === pl && !pl.path.length, pv = c.preview;
@@ -1292,7 +1298,15 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
           return { kind: 'closed', label: u.label, buildingId: u.buildingId }; }
         const ds = DOORS.filter(d => d.buildingId === u.buildingId).map(d => ({ d, p: scr(new THREE.Vector3(d.opening.x, 1, d.opening.z)) }));
         ds.sort((a, b) => Math.hypot(a.p.x - c.x, a.p.y - c.y) - Math.hypot(b.p.x - c.x, b.p.y - c.y)); return { kind: 'door', doorId: ds[0].d.id }; }
-      const g = solVise(hits.find(h => h.object.userData.ground)); return g ? { kind: 'ground', x: g.point.x, z: g.point.z } : null;
+      const g = solVise(hits.find(h => h.object.userData.ground));
+      // Le maillage de l’anneau est creux. Son centre reste une entrée.
+      // Laisser la priorité aux PNJ, aux objets et aux façades touchés.
+      if (g && builtFor==='dusk_q1') {
+        const d=DOORS.find(d=>d.location===builtFor && d.buildingId && d.target?.doorId &&
+          Math.hypot(g.point.x-d.threshold.x,g.point.z-d.threshold.z)<=.85);
+        if(d) return {kind:'door',doorId:d.id};
+      }
+      return g ? { kind: 'ground', x: g.point.x, z: g.point.z } : null;
     }
     for (const h of ray.intersectObjects(pickables, false)) {
       const u = h.object.userData, op = [].concat(h.object.material)[0].opacity;

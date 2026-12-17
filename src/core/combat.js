@@ -75,6 +75,7 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     state.combat.units.sort((a, b) => b.initiative - a.initiative || (a.joueur ? -1 : 1)); // initiative décroissante ; égalité : le joueur d'abord
     Object.assign(p, { x: pu.x, z: pu.z, path: [], pending: null });
     emit({ type: 'combat_start', id, text: E.textes?.debut });
+    if (E.moteur) emit({type:'moteur'});
     state.combat.actif=Math.max(0,state.combat.units.findIndex(u=>u.actif));
     beginTurn(); return { ok: true };
   }
@@ -92,6 +93,14 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     u.panique = u.garde = 0;
     c.mode = 'direct';
     c.phase = u.joueur ? 'joueur' : 'ennemi'; c.preview = null; c._ai = 0;
+    // Le bruit attire le camion même si le tir manque. Une prise ne survit pas à la fuite.
+    if (!u.joueur && c.phares) {
+      c.prise=null;
+      u.actif=false;
+      emit({type:'combat_fuite_ennemi',id:u.id,text:'Deux phares balayent la rue. Il lâche tout.'});
+      if (!checkEnd()) next();
+      return;
+    }
     if (c.prise && c.prise.auteur === u.id) {
       const prise = c.prise;
       c.prise = null;
@@ -141,10 +150,10 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
   function ligne(a, b) { const x0 = a.i + 0.5, z0 = a.j + 0.5, x1 = b.i + 0.5, z1 = b.j + 0.5, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / COMBAT.pasLigneDeVue), seen = new Set([a.i + ',' + a.j, b.i + ',' + b.j]), out = [];
     for (let k = 1; k < n; k++) { const t = k / n, i = Math.floor(x0 + (x1 - x0) * t), j = Math.floor(z0 + (z1 - z0) * t), key = i + ',' + j; if (!seen.has(key)) { seen.add(key); out.push([i, j]); } }
     return out; }
-  // vue coupée par un solide haut (2) loin de la cible ; couverture = plus haut solide traversé au contact de la cible (§8)
+  // Dans le banc opaque, même un mur adjacent arrête le tir. Ailleurs, vue coupée par un solide haut (2) loin de la cible ; couverture = plus haut solide traversé au contact de la cible (§8)
   function visee(a, b) { const cells = ligne(a, b), distance = Math.hypot(a.i - b.i, a.j - b.j); let couverture = 0;
     for (const [i, j] of cells) { const h = hauteur(i, j); if (!h) continue; const pres = Math.max(Math.abs(i - b.i), Math.abs(j - b.j)) <= 1;
-      if (h === 2 && !pres) return { vue: false, couverture: 2, distance, obstacle: [i, j] };
+      if (h === 2 && (!pres || ENCOUNTERS[C()?.id]?.opaque)) return { vue: false, couverture: 2, distance, obstacle: [i, j] };
       if (pres) couverture = Math.max(couverture, h); }
     return { vue: true, couverture, distance }; }
   const armeDe = u => ARMES[u.arme] || ARMES.mains;
@@ -164,6 +173,8 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     else { const v = visee(u, t), malPortee = COMBAT.malusParMetre * Math.max(0, v.distance - A.portee);
       Object.assign(r, { distance: v.distance, couverture: v.couverture, malPortee: Math.round(malPortee), charge: u.charge });
       if (!v.vue) return { ...r, ok: false, raison: 'pas_de_ligne_de_vue', chance: 0 };
+      if (u.protege && ligne(u,t).some(([i,j])=>unitAt(i,j)?.id===u.protege))
+        return {...r,ok:false,raison:'allie_sur_axe',chance:0};
       r.brut = precision - malPortee - COMBAT.couverture[v.couverture]; r.chance = borne(r.brut);
       if (!(u.charge > 0)) return { ...r, ok: false, raison: 'chargeur_vide' }; }
     if (r.pa > u.pa) return { ...r, ok: false, raison: 'pa_insuffisants' };
@@ -192,6 +203,10 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     if (mode==='intimider') return intimider(u,t,ev);
     const A = armeDe(u);
     if (A.chargeur) u.charge--;
+    if (u.joueur && A.chargeur && ENCOUNTERS[C().id].moteur && !C().phares) {
+      C().phares=true;
+      emit({type:'phares',text:'Le camion vire au bruit du tir.'});
+    }
     const roll = Math.floor(ctx.rand()*100), touche = roll < ev.chance;
     let degats = 0;
     const effets=[];
@@ -281,7 +296,25 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     }
     if (A.chargeur && u.charge<=0) { if(u.pa<COMBAT.coutRecharger) return next(); reload(u); c._ai=.5; return; }
     const ev = evaluer(u, pl);
-    if (A.type==='tir' && chercherAngle(u,pl,ev)) return;
+    if (A.type==='tir' && chercherAngle(u,pl,ev)) {
+      if(ev.raison==='allie_sur_axe') emit({type:'angle',text:'« Baisse-toi ! » Le tireur se décale.'});
+      return;
+    }
+    if (ev.raison==='allie_sur_axe') {
+      emit({type:'retenue',text:'Le tireur baisse son arme. « Tu me bouches la vue ! »'});
+      return next();
+    }
+    if (u.poste && !unit(u.poste)?.actif) {
+      u.actif=false; u.retraite=true;
+      emit({type:'combat_fuite_ennemi',id:u.id,text:'Le guetteur regarde derrière lui. Plus personne. Il décampe.'});
+      if(!checkEnd()) next();
+      return;
+    }
+    if (u.poste && !ev.ok && cheb(u,pl)>1) {
+      u.garde=garde(u.pa);
+      emit({type:'poste',text:'« Je reste ici. Passe par l’autre côté ! »'});
+      return next();
+    }
     if (ev.ok) { attaquer(u, pl); if (apres()) return; c._ai = 0.6; return; }
     const adj = cheb(u, pl) <= 1;
     if (!adj && !(A.type === 'tir' && ev.raison === 'pa_insuffisants')) { let best = null;
@@ -304,14 +337,14 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     if (d <= sp) { a.x = n.x; a.z = n.z; a.path.shift(); sp -= d; } else { a.x += dx / d * sp; a.z += dz / d * sp; sp = 0; } } }
   function finish(issue) {
     const c = C(), E = ENCOUNTERS[c.id]; c.phase = 'fin'; c.issue = issue;
-    state.flags[`combat_${c.id}_${issue}`] = true;
+    state.flags[`combat_${E.bilan || c.id}_${issue}`] = true;
     if (E.prefixe) for (const u of c.units) if (!u.joueur && u.pv <= 0) state.flags[`${E.prefixe}${u.id}_ko`] = true; // rencontres : les morts restent (journal de la case)
     const pu = player(); Object.assign(state.player, { x: pu.i + 0.5, z: pu.j + 0.5, path: [], pending: null }); // avant les issues : un warp d'issue (défaite) n'est pas écrasé
     for (const a of (E.issues[issue] || '').split(';').filter(Boolean)) ctx.act(a);
     if (state.player.hp < COMBAT.pvMinApres) state.player.hp = COMBAT.pvMinApres;
     const retraite = c.units.find(u => u.retraite && (u.rendu || c.units.length===2));
     const texte = issue==='victoire' && retraite ? (E.textes?.intimidation || retraite.nom+' cède le passage.') : E.textes?.[issue];
-    emit({ type: 'combat_fin', id: c.id, issue, text: texte });
+    emit({ type: 'combat_fin', id: c.id, issue, text: c.phares && issue==='victoire' && c.units.some(u=>!u.joueur && u.pv>0 && !u.retraite) ? 'Les phares tournent. Il file. Un verrou claque derrière toi.' : texte });
     state.combatLast = { id: c.id, issue, tour: c.tour }; state.combat = null;
   }
   // cases de la zone hors de la carte (vide) : doit rester vide

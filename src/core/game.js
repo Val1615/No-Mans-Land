@@ -27,7 +27,7 @@ export function createGame(world, sprites) {
   };
   const listeners = new Set();
   const emit = ev => { state.log.push(ev); if (state.log.length > 80) state.log.shift(); listeners.forEach(f => f(ev)); };
-  const vie=creerVie(state,world,sprites,advance);
+  const vie=creerVie(state,world,sprites,advance,emit);
   const grid = () => vie.grid(grids[state.location]);
   const positionPNJ=n=>state.npcs[n.id]?.position ?? n;
   const doorById = id => DOORS.find(d => d.id === id);

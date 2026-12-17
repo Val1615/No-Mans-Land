@@ -101,6 +101,11 @@ export const CLOSED_TEXT = {
 const F = s => s.flags;
 export const SPOTS = [
   ...POMPE_SPOTS,
+  { id:'caisse_sol',location:'dusk_q1',x:22.8,z:30,r:1.15,prop:'crate',kind:'pickup',
+    label:'Soulever le couvercle',flag:'a_repris',item:'bidon',
+    if:s=>F(s).combat_rodeur_vol && !F(s).a_fini && !F(s).a_repris &&
+      (F(s).a_piste || F(s).a_comptoir || F(s).a_volet) && s.player.inv.bidon===3,
+    text:'Deux encoches. Le fil de plomb tient encore. Tu renoues la sangle.' },
   ...FERRAILLE.map(f => ({ ...f, kind: 'pickup', flag: 'ramasse_' + f.id, r: 1.4, if: s => !F(s)['ramasse_' + f.id], empty: 'Tu as déjà fouillé ici.' })),
   { id: 'poste', kind: 'scene', scene: 'poste', location: 'dusk_q2', x: 44.5, z: 13.2, r: 1.8, if: s => F(s).a_debut && !F(s).a_fini, empty: 'Des sacs de sable. Derrière, personne ne répond.' }
 ];

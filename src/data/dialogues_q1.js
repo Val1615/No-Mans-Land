@@ -44,8 +44,13 @@ export const DIALOGUES = {
         { if: 'pompe_fin&pompe_marche', text: 'Tu veux un verre d’eau ? J’ai le tarif d’Anselme. Pour un dollar de moins, je peux te servir un alcool très proche.' },
         { if: 'origine_flic', text: 'La chaise du fond, dos au mur, vue sur les deux portes. Je la garde pour les flics. Les anciens aussi.' }
       ], options: [
+      { label:'Tu as vu passer un bidon de Sol ?', if:'combat_rodeur_vol&!a_repris&!a_fini', next:'encoches' },
       { label: 'Un repas (6 $)', action: 'buy:meal:6', next: 'repas' }, { label: 'Un verre (3 $)', action: 'buy:drink:3', next: 'verre' },
       { label: 'Pourquoi tout le monde se terre ?', next: 'terre' }, { label: 'Rien pour l\'instant.', next: 'end' } ] },
+    encoches: {text:'Sous le bouchon, deux coups de lime. Je reconnais le bidon. Celui qui l’a pris, j’en sais rien. Si tu dis que je parle, qui va encore venir ici ?', options:[
+      {label:'Je ne donnerai pas ton nom.',action:'flag:a_piste',next:'caisse'},
+      {label:'Garde tes clients.',next:'end'}]},
+    caisse:{text:'Le gars voulait trois dollars. Je les ai gardés. Il a planqué le bidon dans la caisse derrière la ruine, au sud du marché. Le bouchon est encore scellé.',options:[{label:'Merci.',next:'end'}]},
     repas: { text: 'Ragoût de lézard. Ne demande pas lequel.', options: [ { label: 'Autre chose ?', next: 'start' }, { label: 'Merci.', next: 'end' } ] },
     verre: { text: 'Distillé à l\'arrière. Ça brûle en descendant, et ça aide à dormir quand les camions passent.', options: [ { label: 'Autre chose ?', next: 'start' }, { label: 'Santé.', next: 'end' } ] },
     terre: { text: 'On est sur leur route. Les soldats de Steel font halte ici avant d\'aller fouiller les terres. Ils remplissent leurs gourdes, ils fouillent deux ou trois maisons, et ils repartent avec qui leur plaît.', options: [

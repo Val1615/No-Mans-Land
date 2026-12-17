@@ -2,7 +2,7 @@ import { FOYERS, humeur } from '../data/vie_dusk.js';
 import { buildGrid } from './grid.js';
 import { findPath } from './path.js';
 
-export function creerVie(state,world,sprites,advance) {
+export function creerVie(state,world,sprites,advance,emit) {
   let lieu, scene, terrain;
   function reset() {
     if(scene) for(const n of [scene.mobile,scene.autre]) {
@@ -45,20 +45,42 @@ export function creerVie(state,world,sprites,advance) {
     p.marche=false;
     const pl=state.player;
     if(state.dialogue || state.combat || pl.pending?.kind==='talk') return;
+    if(scene.phase==='fini' && !p.path.length) return;
+    if(f.approche && !scene.sujet && Math.hypot(pl.x-autre.x,pl.z-autre.z)>f.approche) return;
     const sujet=humeur(state,f);
     if(scene.sujet!==sujet) {
       scene.sujet=sujet; scene.ligne=-1; scene.temps=1.3;
       scene.phase='depart'; p.path=[];
     }
+    if(scene.phase==='sortie' && !p.path.length) {
+      const route=findPath(terrain,p,{x:f.sortie[0],z:f.sortie[1]});
+      if(!route) { scene.phase='fini'; return; }
+      p.path=route.slice(1); scene.phase='fini';
+    }
     if(p.path.length) {
       const suivant=p.path[0];
-      if([pl,...pl.path].some(q=>Math.hypot(q.x-suivant.x,q.z-suivant.z)<.65)) return;
+      if([pl,...pl.path].some(q=>Math.hypot(q.x-suivant.x,q.z-suivant.z)<.65)) {
+        // Le porteur laisse passer le joueur. S’il stationne, essayer de le contourner.
+        if (f.sortie && !pl.path.length && (scene.attente=(scene.attente||0)+dt)>.8) {
+          scene.attente=0;
+          const libre={...terrain,free:(i,j)=>{
+            const q=terrain.toWorld(i,j);
+            return terrain.free(i,j) && Math.hypot(q.x-pl.x,q.z-pl.z)>=.65;
+          }};
+          const route=findPath(libre,p,p.path.at(-1));
+          if(route) p.path=route.slice(1);
+        }
+        return;
+      }
       advance(p,dt*f.vitesse);
       a.heading=p.heading; p.marche=!!p.path.length;
       return;
     }
     scene.temps-=dt;
-    if(scene.phase==='parle' && scene.temps>0) {
+    if(scene.phase==='parle' && scene.ligne>=0 && scene.temps>0) {
+      // Ne valider un indice que si le joueur en a vu la dernière réplique.
+      if(scene.ligne===f.echanges[sujet].length-1 && Math.hypot(pl.x-p.x,pl.z-p.z)<=7)
+        scene.ecoute=(scene.ecoute||0)+dt;
       (scene.ligne%2?b:a).parole=f.echanges[sujet][scene.ligne];
       return;
     }
@@ -76,10 +98,17 @@ export function creerVie(state,world,sprites,advance) {
     a.heading=Math.atan2(autre.x-p.x,autre.z-p.z);
     b.heading=Math.atan2(p.x-autre.x,p.z-autre.z);
     if(!scene.vus.has(sujet) && ++scene.ligne<f.echanges[sujet].length) {
+      scene.ecoute=0;
       scene.temps=2+f.echanges[sujet][scene.ligne].length*.045;
     } else {
+      if(f.signal && (sujet==='vol'||sujet==='detour') && scene.ecoute>=1)
+        state.flags[f.signal]=true;
       scene.vus.add(sujet);
-      if(sujet==='alerte'||sujet==='vol') (state.vieEntendue??={})[lieu]=true;
+      if(f.sortie){
+        emit({type:'annonce_marche',text:'« Déchargement au nord. Laissez passer les porteurs. »'});
+        scene.phase='sortie'; return;
+      }
+      if((sujet==='alerte'||sujet==='vol') && scene.ecoute>=1) (state.vieEntendue??={})[lieu]=true;
       scene.phase='retour'; scene.temps=scene.ligne<0?6:1.4;
     }
   }
