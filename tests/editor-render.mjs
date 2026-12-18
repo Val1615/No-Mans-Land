@@ -13,6 +13,7 @@ const dependencies={'three':mod(three),'../data/units.js':mod({UNITS}),'../core/
 for (const path of ['core/niveaux.js','data/vehicules.js','data/ambiances.js']) {
   dependencies['../'+path] = new vm.SourceTextModule(fs.readFileSync('src/'+path,'utf8'),{context});
 }
+for(const key of ['patine','atelier','decors'])dependencies['./'+key+'.js']=new vm.SourceTextModule(fs.readFileSync('src/render/'+key+'.js','utf8'),{context});
 const source=new vm.SourceTextModule(fs.readFileSync('src/render/view.js','utf8'),{context});await source.link(s=>dependencies[s]);await source.evaluate();
 const location=()=>({id:'dusk_q1',kind:'exterior',size:{w:48,d:36},ground:{},buildings:[{id:'house',sprite:'b',x:1,z:8,w:7,d:5}],props:[]});
 const state={location:'dusk_q1',player:{x:0,z:0,path:[],heading:0},companion:{x:0,z:0,path:[],mode:'off'},npcs:{},discovered:{},combat:null};

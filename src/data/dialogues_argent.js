@@ -55,10 +55,10 @@ export const DIALOGUES_ARGENT = {
   // Le poste du bord. Une voix derrière les sacs de sable. Pas de sprite (scène, comme la porte d'acier).
   poste: {
     start: { text: 'Une voix basse, derrière les sacs : « C\'est Sol qui t\'envoie ? Pose-les contre le mur et recule de trois pas. »', options: [
-      { label: 'Poser les quatre bidons.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;take:bidon;gain:12;flag:a_fini', next: 'merci' },
-      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&a_rodeur_paye|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_defaite|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
-      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&!a_rodeur_paye&!combat_rodeur_defaite&!combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_fini', next: 'excuse' },
-      { label: 'En poser trois. Garder le dernier pour moi.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;gain:8;give:water;flag:a_fini;flag:a_garde', next: 'compte' } ] },
+      { label: 'Poser les quatre bidons.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;take:bidon;gain:12;flag:a_livre4;flag:a_fini', next: 'merci' },
+      { label: 'Poser ce que j\'ai. Un rôdeur m\'en a pris un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&a_rodeur_paye|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_defaite|!a_fini&inv:bidon>=3&inv:bidon<=3&combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_livre3;flag:a_fini', next: 'excuse' },
+      { label: 'Poser ce qu\'il reste. Les soldats en ont crevé un.', if: '!a_fini&inv:bidon>=3&inv:bidon<=3&!a_rodeur_paye&!combat_rodeur_defaite&!combat_rodeur_reddition', action: 'take:bidon;take:bidon;take:bidon;gain:8;flag:a_livre3;flag:a_fini', next: 'excuse' },
+      { label: 'En poser trois. Garder le dernier pour moi.', if: '!a_fini&inv:bidon>=4', action: 'take:bidon;take:bidon;take:bidon;gain:8;give:water;flag:a_livre3;flag:a_fini;flag:a_garde', next: 'compte' } ] },
     merci: { text: 'Une main passe entre deux sacs et laisse des billets roulés sur le rebord. Douze. « Dis à Sol que la petite va mieux. »', options: [
       { label: 'Je lui dirai.', next: 'end' } ] },
     excuse: { text: 'Un silence. « Trois, alors. On paie ce qui arrive. » Huit dollars sur le rebord.', options: [

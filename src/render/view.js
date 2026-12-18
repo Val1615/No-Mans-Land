@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { decorVivant, reliefActeur } from './decors.js';
 import { hauteurSol, hauteurMax } from '../core/niveaux.js'; // Mega-Line v2 : quai à +6 m (hauteur de sol par zone)
 import { ambiance } from '../data/ambiances.js';
 import { UNITS } from '../data/units.js';
@@ -74,6 +75,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
   function spriteMesh(id, heightOverride, actor = false, sens = null) {
     const m = sprites[id], h = (heightOverride || m.height_m) * Math.cos(pitch), w = h * m.px[0] / m.px[1]; // hauteur vue par la caméra
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: actor ? actorTex(id) : spriteTex(id), alphaTest: 0.5, transparent: false }));
+    if(actor)reliefActeur(s.material);
     const base = sens?.[0] ?? (sprites[id].faces || 1), ca = ancreActeur(m);
     s.center.set(ca ? ca[0] : 0.5, ca ? ca[1] : m.pivot ?? 0.02); s.scale.set(w, h, 1); Object.assign(s.userData, { base, baseFace: base, baseDos: sens?.[1] ?? base, facing: 1, shown: 1, w, h, turn: 1, phase: Math.random() * 6.28 });
     if (ca) Object.assign(s.userData, { cx: ca[0], cFace: ca, cDos: ca });
@@ -371,7 +373,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const r = new THREE.Sprite(new THREE.SpriteMaterial({ map: skinTex(rk), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, opacity: k }));
       r.center.copy(s.center); r.scale.copy(s.scale); r.position.copy(s.position); r.visible = k > 0.001; r.userData.reflet = b.id; r.userData.kJour = k; world.add(r); item.extra.push(r); reflets.push(r); } }
     if (b.ecran) { const e = ecranSprite(b, m, s); if (e) { world.add(e); item.extra.push(e); if (e.userData.ecran.flash) { world.add(e.userData.ecran.flash); item.extra.push(e.userData.ecran.flash); } } } // écran dessiné par le code (Feed de Pulse Plaza)
-    for (const d of DOORS.filter(d => d.buildingId === b.id)) if (b.cue) { // indice discret sur la porte peinte
+    for (const d of DOORS.filter(d => d.buildingId === b.id)) if (b.cue && !(d.location==='dusk_q1' && d.opening.side==='south' && ['grocery','bar','clinic'].includes(b.id))) { // indice discret sur la porte peinte
       const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cueTexture(b.cue), transparent: true, depthTest: false, depthWrite: false, opacity: 0.9 }));
       c.scale.set(0.42, 0.42, 1); c.position.set(d.opening.x, 2.5, d.opening.z); world.add(c); item.extra.push(c);
     }
@@ -404,12 +406,13 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
   }
   // L’heure du voyage teinte la rue. Sous les volets, seules les entrées
   // réellement habitées laissent filtrer de la lumière.
-  let heureDusk=null, veilleuses=[];
+  let heureDusk=null, veilleuses=[], actualiserDecor;
   function eclairer(loc) {
     veilleuses=[];
     heureDusk=game.state.heures??8;
     const rue=/^dusk_q[1-4]$/.test(loc.id);
     const foyer=['bar_in','mara_in','clinic_in','grocery_in'].includes(loc.id);
+    if(loc.id==='steel_asia') return applyLight({...loc.light,hemi:['#c9b8cb','#463342',1.33],sun:['#ffbb8e',.86],tint:'#f8d4b8',actor:'#ffe2c4'});
     if(loc.light || (!rue&&!foyer)) return applyLight(loc.light);
     const jour=ambiance('desert',heureDusk);
     if(foyer) {
@@ -419,7 +422,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const poste={bar_in:[4,2.4],mara_in:[2.5,2],clinic_in:[4.4,2.6]}[loc.id];
       lampe.position.set(poste?.[0]??loc.size.w*.46,2.1,poste?.[1]??loc.size.d*.54);
       world.add(lampe);
-      return applyLight({bg:jour.bg,hemi:['#ecd6c4','#514138',1.05-.35*jour.lune],sun:['#ffddbd',1.05-.45*jour.lune]});
+      return applyLight({bg:'#0c0d10',hemi:['#d4d8ea','#514138',.85-.24*jour.lune],sun:['#ffddbd',.72-.33*jour.lune]});
     }
     if(jour.lune>.03) for(const d of DOORS) {
       if(d.location!==loc.id || !d.buildingId || !d.target?.doorId) continue;
@@ -432,11 +435,15 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     }
     // Préserver le contraste des silhouettes sur les pavés sombres.
     jour.actor = '#' + new THREE.Color(jour.actor).lerp(new THREE.Color('#eef0ff'), .55 * jour.lune).getHexString();
+    jour.hemi[0]='#'+new THREE.Color(jour.hemi[0]).lerp(new THREE.Color('#a9c5eb'),.34).getHexString();
+    jour.hemi[2]+=.28*jour.lune;
     return applyLight(jour);
   }
   function build(locId) {
     clearCombat();
-    world.traverse(o => { o.geometry?.dispose(); if(o.material) { for(const m of [].concat(o.material)) { if(m.map && !Object.values(texCache).includes(m.map)) m.map.dispose(); m.dispose(); } } }); scene.remove(world); world = new THREE.Group(); scene.add(world); solids = []; pickables = []; npcSprites = []; bsprites = []; phOf.length = 0; fsprites = []; bills = [];
+    actualiserDecor=null;
+    for(let i=liseres.length-1;i>=0;i--)if(liseres[i].r.parent===world)liseres.splice(i,1);
+    world.traverse(o => { if(o.isInstancedMesh)o.dispose(); o.geometry?.dispose(); if(o.material) { for(const m of [].concat(o.material)) { if(m.map && !Object.values(texCache).includes(m.map)) m.map.dispose(); m.dispose(); } } }); scene.remove(world); world = new THREE.Group(); scene.add(world); solids = []; pickables = []; npcSprites = []; bsprites = []; phOf.length = 0; fsprites = []; bills = [];
     labels.forEach(l => l.el.remove()); labels = [];
     const loc = LOCATIONS[locId]; niv = loc.niveaux ? loc : null; exterior = loc.kind === 'exterior'; light = eclairer(loc); decor = []; reflets = []; walkers = []; vehicules = []; drones = []; flick = []; anims = []; movers = []; uniques = []; ecrans = []; dalles = []; neons = []; flaques = []; fenetres = []; hovers = []; pulses = []; beams = [];
     for (const a of [player, companion]) { a.material.depthTest = false; a.material.transparent = true; } // v6 : intérieur aussi trié par l'ordre du peintre
@@ -482,7 +489,8 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       leaf.position.set(south ? 0 : 0.07, 0, south ? 0.07 : 0);
       g.add(frame, leaf); g.position.set(o.x, UNITS.door.height / 2, o.z);
       if (loc.kind === 'interior') { frame.visible = false; // v6 : porte de sortie = texture réelle (planches clouées, filet de lumière), comme la porte peinte dehors
-        const dimg = SKIN[loc.doorSkin || 'door_in'], dt = dimg && new THREE.Texture(dimg); // v13 : porte IO dans Steel if (dt) { dt.needsUpdate = true; dt.colorSpace = THREE.SRGBColorSpace; leaf.material = new THREE.MeshStandardMaterial({ map: dt, side: THREE.DoubleSide, roughness: 0.9 }); }
+        const dimg = SKIN[loc.doorSkin || 'door_in'], dt = dimg && new THREE.Texture(dimg); // Porte IO dans Steel
+        if (dt) { leaf.material.dispose(); dt.needsUpdate = true; dt.colorSpace = THREE.SRGBColorSpace; leaf.material = new THREE.MeshStandardMaterial({ map: dt, side: THREE.DoubleSide, roughness: 0.9 }); }
         leaf.material.transparent = true; leaf.material.opacity = 1; leaf.renderOrder = 100001; leaf.userData.targetOpacity = 1; solids.push(leaf); }
       frame.userData.doorId = d.id; leaf.userData.doorId = d.id; world.add(g); if (!exterior) pickables.push(frame, leaf);
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 28), new THREE.MeshBasicMaterial({ color: '#e0b04a', transparent: true, opacity: 0.7 }));
@@ -509,7 +517,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     for (const d of loc.drones || []) { const s = spriteMesh('st_drone'); s.material.depthTest = false; s.material.transparent = true; s.userData.role = 'drone'; s.userData.orbit = d; world.add(s); drones.push(s); }
     const groupesEtiq = {}; // n.groupe (libellé de groupe, voir docs/rencontres/ARCHI.md) : une seule étiquette pour tous les PNJ du groupe, au centre des présents
     for (const n of NPCS.filter(n => n.location === locId)) {
-      const s = spriteMesh(n.sprite, (sprites[n.sprite].height_m||1.8)*(n.editorScale||1), true, n.sens);s.userData.editorId=n.id; if (light.actor) s.material.color.set(light.actor); if (n.gabarit) s.material.color.set('#8e8e8e'); /* gabarit gris : sprite d'Ocre pas encore livré (rencontres) */ s.position.set(n.x, 0, n.z); s.userData.npc = n.id; s.userData.y0 = n.y || 0; s.userData.sansMiroir = !!n.sansMiroir; s.material.depthTest = false; s.material.transparent = true; world.add(s); pickables.push(s); npcSprites.push(s); liseré(s, world);
+      const s = spriteMesh(n.sprite, (sprites[n.sprite].height_m||1.8)*(n.editorScale||1), true, n.sens);s.userData.editorId=n.id; if (light.actor) s.material.color.set(light.actor); if (n.gabarit) s.material.color.set('#8e8e8e'); /* gabarit gris : sprite d'Ocre pas encore livré (rencontres) */ s.position.set(n.x, 0, n.z); s.userData.npc = n.id; s.userData.gabarit=!!n.gabarit; s.userData.y0 = n.y || 0; s.userData.sansMiroir = !!n.sansMiroir; s.material.depthTest = false; s.material.transparent = true; world.add(s); pickables.push(s); npcSprites.push(s); liseré(s, world);
       { const gm = s.material.clone(); gm.opacity = 0.62; gm.color.set('#ffd9a0'); gm.alphaTest = 0.2; /* lot 1 : 62 % et teinte ambre clair, lisible sur le toit sombre */ /* alphaTest 0,5 des persos rejetait tout (alpha x 0,45) [Régie A] */ gm.depthTest = false; gm.depthWrite = false; const gh = new THREE.Sprite(gm); // silhouette à travers le toit d'une halle [Régie, 28/10]
         gh.center.copy(s.center); gh.scale.copy(s.scale); gh.position.copy(s.position); gh.visible = false; gh.renderOrder = 900000; gh.userData.ghostOf = n.id; world.add(gh); s.userData.ghost = gh; }
       if (n.groupe) { const g = groupesEtiq[n.groupe]; if (g) { g.membres.push(n); continue; } } // membre suivant d'un groupe : pas d'étiquette propre
@@ -539,6 +547,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
         const dist = () => { const q = game.state.player; if (n) return Math.hypot(q.x - n.x, q.z - n.z); if (d) return Math.hypot(q.x - d.threshold.x, q.z - d.threshold.z);
           return Math.hypot(q.x - Math.max(b.x, Math.min(q.x, b.x + b.w)), q.z - Math.max(b.z, Math.min(q.z, b.z + b.d))); };
         l.proche = true; l.visible = () => (!vis0 || vis0()) && ((P.petits && viewW >= 700) || survol === id || dist() <= R); } }
+    if (!game.world.editorLayers || game.world.testing) {
+      actualiserDecor=decorVivant({world,loc,sol:ground,sprites,light,state:game.state,portes:DOORS,batiments:bsprites,meubles:fsprites,items:bills});
+    }
     builtFor = locId;
   }
   // survol à la souris (étiquettes rapprochées) : PNJ ou bâtiment sous le pointeur, au plus toutes les 150 ms
@@ -565,7 +576,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     const gens = [...npcSprites.map(s => [s.userData.npc, s]), ...decor.map((s, i) => [(s.userData.role || 'decor') + i, s])];
     for (const [nom, a] of gens) { const ai = actorItem(a);
       for (const s of bsprites) { const bi = bills.find(b => b.obj === s); if (!bi || bi.cover || bas(s) || !inFront(bi, ai)) continue;
-        for (const hy of [0.3, 0.9, 1.5]) { const q = uvOf(s, scr(new THREE.Vector3(a.position.x, hy, a.position.z))); if (alphaAt(s.userData.img, q.u, q.v) > 0.3) { out.push([s.userData.buildingId, nom]); break; } } } }
+        for (const hy of [0.09, 0.3, 0.9, 1.5]) { const q = uvOf(s, scr(new THREE.Vector3(a.position.x, hy, a.position.z))); if (alphaAt(s.userData.img, q.u, q.v) > 0.3) { out.push([s.userData.buildingId, nom]); break; } } } }
     return out; }
   // Écran dessiné par le code : une toile de la taille de l'image source, le contenu est projeté dans la dalle (parallélogramme b.ecran.coins, px source).
   // Même ancre et même échelle que le sprite du bâtiment ; non teinté par la lumière (un écran éclaire, il n'est pas éclairé). Une page toutes les b.ecran.periode s,
@@ -890,9 +901,17 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     if (u.turn >= 0.5) u.shown = u.facing * u.base;
     const map = s.material.map; const flip = u.shown < 0; if ((map.repeat.x < 0) !== flip) { map.repeat.x = flip ? -1 : 1; map.offset.x = flip ? 1 : 0; }
     if (u.cx != null) s.center.x = flip ? 1 - u.cx : u.cx; // ancre de créature hors du milieu de l'image : suit le miroir
-    const width = Math.max(0.08, Math.abs(Math.cos(Math.PI * u.turn)));
+    const width = .77 + .23*Math.abs(Math.cos(Math.PI*u.turn));
     let bob = 0, sy = 1, sx = 1, rot = 0;
-    if (moving) { const ph = t * 2 * Math.PI * 1.9 + u.phase; bob = Math.abs(Math.sin(ph)) * 0.045; sy = 1 - 0.025 * Math.cos(2 * ph); sx = 1 + 0.015 * Math.cos(2 * ph); rot = 0.03 * Math.sin(ph); }
+    const pas=Math.min(.35,Math.hypot(s.position.x-(u.px??s.position.x),s.position.z-(u.pz??s.position.z)));
+    u.px=s.position.x;u.pz=s.position.z;
+    if (moving) {
+      u.foulee=(u.foulee||0)+pas*Math.PI/.77;
+      const ph=u.foulee;
+      bob=Math.abs(Math.sin(ph))*.05;
+      sy=1-.014*Math.cos(2*ph);sx=1+.009*Math.cos(2*ph);
+      rot=.022*Math.sin(ph);
+    }
     else { const ph = t * 2 * Math.PI * 0.25 + u.phase; sy = 1 + 0.012 * Math.sin(ph); }
     u.hsol = (niv ? hauteurSol(niv, s.position.x, s.position.z) : 0) + (u.y0 || 0); // u.y0 : PNJ posé plus haut que le sol (Morsa sur le plateau de l'épave) ; Mega-Line v2 : hauteur du sol sous le personnage (quai, escalier)
     s.scale.set(u.w * width * sx, u.h * sy, 1); s.position.y = u.hsol + bob; s.material.rotation = rot;
@@ -977,7 +996,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
   function spriteOcclusion() {
     for (const s of bsprites) s.userData.targetOpacity = 1;
     // Une cible derrière une façade doit rester lisible, y compris au premier tour.
-    const acteurs = [player, companion, ...(cbt?.enemies || [])];
+    const acteurs = [player, companion, ...(cbt?.enemies || []),...npcSprites.filter(n=>game.state.npcs[n.userData.npc]?.parole)];
     for (const a of acteurs) { if (!a.visible) continue; const ai = actorItem(a);
       for (const s of bsprites) { const bi = bills.find(b => b.obj === s);
         if (bi.cover) { const m = 1.5; if (a.position.x > bi.x0 - m && a.position.x < bi.x1 + m && a.position.z > bi.z0 - m && a.position.z < bi.z1 + m) s.userData.targetOpacity = 0.3; continue; } // halle : transparente dès l'emprise ou à 1,5 m
@@ -1106,7 +1125,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     if (planSort) plan = Math.max(0, plan - dt * 1.2);
     const CA = loc.cadre && !camOverride ? pick(loc.cadre) : null, PA = loc.cadre?.arrivee && !camOverride && plan > 0 ? pickA(loc.cadre.arrivee) : null;
     const cl = (v, a, b) => Math.min(b, Math.max(a, v)), f = new THREE.Vector3(camDir.x, 0, camDir.z).normalize(), R = new THREE.Vector3(-f.z, 0, f.x);
-    const zPpm = ppm * userZoom, baseInt = Math.min(ppm * 1.8, viewW / (loc.size.w * 1.6));
+    const zPpm = ppm * userZoom;
+    const largeurSalle=loc.size.w*.84+loc.size.d*.57+.52;
+    const baseInt=Math.min(ppm*2.35,(mob?1.38:1)*viewW/largeurSalle,viewH/(loc.size.w*.28+loc.size.d*.4+3.75));
     // C.cible [x, z] : point visé (plan large de Center-Town : carrefour et parvis de l'Arcadius), le joueur restant dans le cadre
     const cadrer = (t, C, z0) => { const up = t.dot(R), wp = t.dot(f); if (C.cible) t.set(C.cible[0], 0, C.cible[1]); if (C.avance) t.addScaledVector(f, C.avance);
       if (C.u || C.w || C.cible) { const u = t.dot(R), w = t.dot(f), lu = Math.max(1, viewW / 2 / z0 - 1.5), lw = Math.max(1, (viewH / 2 / z0 - 2) / Math.sin(pitch));
@@ -1129,6 +1150,13 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     if (CA) { const zC = (CA.ppm || ppm) * userZoom; cadrer(target, CA, zC); zoomCadre = CA.ppm ? zC : null; }
     if (PA) { const k = plan * plan * (3 - 2 * plan), zA = PA.ppm || zPpm, tA = cadrer(new THREE.Vector3(s.player.x, 0, s.player.z), PA, zA);
       target.lerp(tA, k); zoomCadre = 1 / ((1 - k) / (zoomCadre || zPpm) + k / zA); }
+    if (loc.kind==='interior'&&!camOverride) {
+      target.y=1.18;
+      if(mob && largeurSalle*baseInt*userZoom>viewW){
+        target.x+=.6*(s.player.x-target.x);
+        target.z+=.6*(s.player.z-target.z);
+      }
+    }
     if (loc.kind === 'interior' && !camOverride && userZoom > 1) {
       const zI = baseInt * userZoom, p0 = new THREE.Vector3(s.player.x, 0, s.player.z), up = p0.dot(R), wp = p0.dot(f);
       const u = target.dot(R), w = target.dot(f), lu = Math.max(1, viewW / 2 / zI - 1.5), lw = Math.max(1, (viewH / 2 / zI - 2) / Math.sin(pitch));
@@ -1150,8 +1178,9 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
     cam.position.copy(target).addScaledVector(camDir, -80); cam.lookAt(target);
     const zoom = camOverride?.ppm || zoomCadre || (loc.kind === 'interior' ? baseInt * userZoom : zPpm); zoomVu = zoom;
     if (zoom !== cam.userData.zoom || camShift !== cam.userData.shift || cam.userData.cx!==camOverride?.cx || cam.userData.cy!==camOverride?.cy) { cam.userData.shift = camShift; cam.userData.zoom = zoom; const w = viewW, h = viewH; const cx=camOverride?.cx??w/2,cy=camOverride?.cy??h/2;cam.userData.cx=camOverride?.cx;cam.userData.cy=camOverride?.cy;cam.left=-cx/zoom;cam.right=(w-cx)/zoom;cam.top=(cy-camShift)/zoom;cam.bottom=-(h-cy+camShift)/zoom; cam.updateProjectionMatrix(); }
-    if (exterior) { painter(); spriteOcclusion(); npcGhosts(); } else { painter(); furnitureOcclusion(); updateOcclusion(); }
     combatOverlay();
+    if (exterior) { painter(); spriteOcclusion(); npcGhosts(); } else { painter(); furnitureOcclusion(); updateOcclusion(); }
+    actualiserDecor?.(document.body?.classList.contains('reduce-motion')?0:tNow,[player,companion,...npcSprites,...decor]);
     for(const n of npcSprites)if(n.userData.ghost&&!visible('actor'))n.userData.ghost.visible=false;
     world.traverse(o=>{if(o.userData.wall)o.visible=visible('building');if(o.userData.propBox)o.visible=visible('prop');if(o.isMesh&&o.geometry.type==='RingGeometry'&&o.userData.doorId)o.visible=visible('building');});
     for(const s of bsprites) { const b=LOCATIONS[game.state.location].buildings.find(b=>b.id===s.userData.buildingId); if(b) { const sh=(b.editorLayer||0)*10000+(b.editorDepth||0)+(b.fond?-100000:0); s.renderOrder += sh;/* b.fond : masse de fond (toit de l'Arena, dalles) peinte avant tout, derrière façades et acteurs, y compris ses calques _pulse */ if (sh) { const it = bills.find(i => i.obj === s); for (const e of it?.extra || []) e.renderOrder += sh; } if(b.editorGhost) s.material.opacity=.45; } } liseresMaj(); renderer.render(scene, cam);
@@ -1164,8 +1193,14 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
         const phrase=s.npcs[l.el.dataset.npc]?.parole;
         if(phrase || l.original) {
           l.original ||= l.el.textContent;
-          const texte=phrase ? l.original+' · '+phrase : l.original;
-          if(l.el.textContent!==texte) l.el.textContent=texte;
+          if(l.derniere!==phrase){
+            l.derniere=phrase;
+            if(phrase){
+              const auteur=document.createElement('strong');
+              auteur.textContent=l.original;
+              l.el.replaceChildren(auteur,document.createTextNode(phrase));
+            }else l.el.textContent=l.original;
+          }
           l.el.classList.toggle('parle',!!phrase);
         }
       }
@@ -1248,7 +1283,7 @@ export function createView(canvas, game, sprites, bman, labelLayer, ostCentre = 
       const pathL = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 16).rotateX(-Math.PI / 2), mk('#ffe2a8', 0.85), 64); pathL.renderOrder = 4; pathL.count = 0; group.add(pathL);
       const tgt = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 24).rotateX(-Math.PI / 2), mk('#ffe2a8', 0.8)); tgt.renderOrder = 4; group.add(tgt);
       const cost = document.createElement('div'); cost.className = 'wlabel cbt-cost'; labelLayer.appendChild(cost);
-      const enemies = c.units.filter(u => !u.joueur).map(u => { const sp = spriteMesh(u.sprite, null, true, u.sens); sp.material.depthTest = false; sp.material.transparent = true; if (u.gabarit) sp.material.color.set('#8e8e8e'); if(light.actor) sp.material.color.set(light.actor); sp.userData.unit = u.id; world.add(sp); npcSprites.push(sp); sp.userData.rim = liseré(sp, world); return sp; });
+      const enemies = c.units.filter(u => !u.joueur).map(u => { const sp = spriteMesh(u.sprite, null, true, u.sens); sp.material.depthTest = false; sp.material.transparent = true; if (u.gabarit) {sp.userData.gabarit=true;sp.material.color.set('#8e8e8e');} if(light.actor) sp.material.color.set(light.actor); sp.userData.unit = u.id; world.add(sp); npcSprites.push(sp); sp.userData.rim = liseré(sp, world); return sp; });
       // anneau ennemi toujours visible (haillons couleur sable sur le sable) : liseré sombre + anneau rouge
       const rings = enemies.map(enemy => { const g2 = new THREE.Group(); const a = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32).rotateX(-Math.PI / 2), mk('#1a1208', 0.55)); a.renderOrder = 4;
         const b = new THREE.Mesh(new THREE.RingGeometry(0.37, 0.46, 32).rotateX(-Math.PI / 2), mk(enemy.userData.unit==='guetteur'?'#ffb438':'#e0503c', 0.9)); b.renderOrder = 5; b.position.y = 0.002; g2.add(a, b); group.add(g2); return g2; });

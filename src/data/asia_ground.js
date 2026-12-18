@@ -49,7 +49,7 @@ export const LOCATIONS_ASIA = {
       { x: 24, z: 22, rx: 3, rz: 2.4, color: LAMPE, i: 0.5 }, { x: 5, z: 19.5, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.5 }, { x: 5, z: 29, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.45 },
       { x: 42, z: 24, rx: 2.4, rz: 1.4, color: LAMPE, i: 0.45 }, { x: 23, z: 10, rx: 1.6, rz: 0.8, color: CYAN, i: 0.5 }, { x: 44, z: 33, rx: 2.4, rz: 2, color: LAMPE, i: 0.35 } ],
     extras: [ ...[[16, 17], [33, 17.6], [10, 8.4]].map(([x, z], i) => ({ sprite: `st_civil${(i + 2) % 6}`, x, z, face: i % 2 ? 1 : -1, role: 'client' })) ],
-    walkers: [ { sprite: 'st_civil1', path: [[2, 8.4], [46, 8.4]], speed: 0.8, t0: 4 }, { sprite: 'st_civil4', path: [[19, 18.6], [33, 18.6]], speed: 0.6, t0: 12 },
+    walkers: [ { sprite: 'st_civil5', path: [[2, 8.4], [46, 8.4]], speed: 0.8, t0: 4 }, { sprite: 'st_civil4', path: [[19, 18.6], [33, 18.6]], speed: 0.6, t0: 12 },
       { sprite: 'st_civil2', path: [[37, 33], [37, 26], [46, 26]], speed: 0.7, t0: 22 } ],
     spawn: { player: { x: 8, z: 1 }, companion: { x: 9, z: 1.5 } }, city: 'steel',
     arrive: { from: 'steel_lower', text: 'Asia-Ground. L\u2019odeur arrive avant les lanternes : huile chaude, épices, poisson. On marchande dans trois langues.' } },
@@ -85,8 +85,8 @@ export const DOORS_ASIA = [
 ];
 export const NPCS_ASIA = [ // sprites PROVISOIRES (réemplois) ; positions intérieures du plan §2
   // Deux clients de la foule ont maintenant une tâche et une voix.
-  { id:'ag_livreur', name:'Livreur', sprite:'st_civil3', location:'steel_asia', x:22, z:27, faceTo:[24,31], dialogue:'ag_livreur' },
-  { id:'ag_porteur', name:'Porteuse', sprite:'st_civil4', location:'steel_asia', x:25.5, z:30.5, faceTo:[24,31], dialogue:'ag_porteur' },
+  { id:'ag_livreur', name:'Livreur', sprite:'st_civil0', location:'steel_asia', x:22, z:27, faceTo:[24,31], dialogue:'ag_livreur' },
+  { id:'ag_porteur', name:'Porteuse', sprite:'st_civil1', location:'steel_asia', x:25.5, z:30.5, faceTo:[24,31], dialogue:'ag_porteur' },
   { id: 'ag_mei', name: 'Mei Tran', sprite: 'gen_ag_mei', location: 'steel_asia', x: 15.2, z: 11.2, faceTo: [15.2, 16], dialogue: 'ag_mei' },     // derrière son stand, côté nord [plan]
   { id: 'ag_lau', name: 'Hana Lau', sprite: 'gen_ag_lau', location: 'lau_in', x: 4, z: 2, faceTo: [5, 8], dialogue: 'ag_lau' },
   { id: 'ag_okafor', name: 'Okafor', sprite: 'gen_ag_okafor', location: 'okafor_in', x: 6, z: 2, faceTo: [5, 8], dialogue: 'ag_okafor' },

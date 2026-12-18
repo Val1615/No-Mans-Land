@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {game,s,reset,load,assert} from './contexte-detours.mjs';
+const {consequences}=await load('src/render/decors.js');
 const {lancerEssai}=await load('src/core/detours.js');
 const {valid,buildCharacter,DEFAULT_DRAFT,derived,originOf,raceFlags}=await load('src/data/character.js');
 const c=game.combat;
@@ -81,6 +82,8 @@ for(const pompe of [{},{pompe_pose:true,pompe_marche:true},{pompe_pose:true,pomp
     assert(!s.vieEntendue[loc]);game.closeDialogue();step(38);
     assert.equal(!!s.vieEntendue[loc],incident!=='aucun');
     assert.equal(!!s.flags[loc==='bar_in'?'a_comptoir':'a_volet'],incident==='vol');
+    assert.equal(consequences(s).clinique,!!pompe.pompe_clinique);
+    assert.equal(consequences(s).marche,!!pompe.pompe_marche);
    }
   }
 console.log('PASS 18 combinaisons pompe, bagarre, vol, deux ordres, interruption');
@@ -98,12 +101,17 @@ for(const [profil,origin,favs] of [['combattant','recuperatrice',['observation',
   if(profil==='négociateur'){
    action(game.talkTo('hector'));choix(/bidon/);choix(/nom/);game.closeDialogue();assert(s.flags.a_piste);
   }else{step(20);assert(s.flags.a_comptoir);}
-  game.restore(game.snapshot());porte('bar_in_door');action(game.useSpot('caisse_sol'));
+  game.restore(game.snapshot());porte('bar_in_door');
+  assert(consequences(s).caisse);action(game.useSpot('caisse_sol'));
+  assert(!consequences(s).caisse && consequences(s).reprise);
   assert.equal(s.player.inv.bidon,4);assert(!game.useSpot('caisse_sol').ok);
  }
  porte('j_q1_est');assert(!s.dialogue);action(game.useSpot('poste'));choix(/Poser/);game.closeDialogue();
  assert.equal(s.player.money-dv.money,profil==='combattant'?8:12);
  assert(!game.useSpot('poste').ok);assert(!s.player.inv.bidon);
+ game.restore(game.snapshot());
+ assert.equal(consequences(s).livraison,profil==='combattant'?3:4);
+ assert(!consequences(s).caisse);
  console.log('PASS campagne',profil,dv.money,s.player.money,dv.hp,s.player.hp,s.transitions);
 }
 for(const [type,jet,tarif] of [['direct',.5,20],['Discours',.5,10],['Discours',.99,0],['Discours',0,20],['Intimider',0,30],['Intimider',.99,0]]){
@@ -113,12 +121,14 @@ for(const [type,jet,tarif] of [['direct',.5,20],['Discours',.5,10],['Discours',.
  if(type!=='direct')choix(new RegExp(type));
  game.closeDialogue();game.restore(game.snapshot());
  assert.equal(!!s.flags.cl_barrage,tarif===0);
+ assert.equal(consequences(s).tarif,tarif);
  if(tarif){
   const refus=game.useDoor('a_sud');assert(!refus.ok);
   action(game.talkTo('ag_ahlam'));if(type!=='direct')assert(!game.currentNode().options.some(o=>o.test));
   choix(new RegExp('Payer '+tarif));assert(!s.flags.cl_barrage);game.closeDialogue();
   s.player.credits=tarif;action(game.talkTo('ag_ahlam'));choix(new RegExp('Payer '+tarif));game.closeDialogue();
   assert.equal(s.player.credits,0);assert(s.flags.cl_barrage);
+  assert.equal(consequences(s).tarif,0);
  }
  action(game.talkTo('ag_ahlam'));assert(!game.currentNode().options.some(o=>o.action?.includes('paycr')));game.closeDialogue();
  porte('a_sud');
@@ -161,3 +171,17 @@ porte('douane_in_est');porte('c_sud_est');assert.equal(s.location,'steel_asia');
 action(game.moveTo(24,29));step(25);assert(s.flags.ag_entendu);assert(!s.flags.cl_barrage);
 porte('a_nord');porte('l_sud_est');assert.equal(s.location,'steel_china');
 console.log('PASS campagne Steel, cases, heures, dollars, crédits',v.appels,s.heures-h,s.player.money,s.player.credits);
+reset();s.flags.a_fini=true;
+assert.equal(consequences(s).livraison,0); // pas de quantité inventée pour une ancienne sauvegarde
+essai('bar');
+assert(!consequences(s).caisse);step(2);game.ouvrirDialogue('ileana');step(8);
+assert(!consequences(s).caisse);game.closeDialogue();step(30);
+assert(consequences(s).caisse);action(game.talkTo('hector'));game.closeDialogue();
+game.ouvrirDialogue('poste');choix(/Poser/);game.closeDialogue();
+assert(!consequences(s).caisse);assert.equal(consequences(s).livraison,3);
+essai('nuit');assert(!s.combat);assert.equal(s.heures,22);assert(consequences(s).eau);
+essai('clinique');assert.equal(s.location,'clinic_in');assert(consequences(s).clinique);
+essai('caisse');assert(!s.combat);assert(consequences(s).caisse);
+essai('poste');assert.equal(s.location,'dusk_q2');assert.equal(s.player.inv.bidon,4);
+assert.equal(consequences(s).livraison,0);
+console.log('PASS conséquences visuelles, scènes DEV, interruption et anciennes sauvegardes');

@@ -6,7 +6,7 @@ Branche de travail issue de La sangle (0692472). Lancer `python tests/serveur-lo
 |---|---|---|
 | [Rue](http://127.0.0.1:8177/?dev=1&essai=rue) / [ruine](http://127.0.0.1:8177/?dev=1&essai=passage) | Finir le premier tour, puis s’écarter au-delà du contact | Le rôdeur ne doit jamais prendre le bidon avant la riposte. |
 | [Camion](http://127.0.0.1:8177/?dev=1&essai=moteur) | Comparer un tir même manqué avec un recul silencieux | Le premier coup attire les phares. La variante est trop favorable au tir. |
-| [Duo](http://127.0.0.1:8177/?dev=1&essai=duo) / [témoin](http://127.0.0.1:8177/?dev=1&essai=temoin) | Passer un tour, puis viser le tireur | Guetteur orange, tireur rouge. La perte d’appui fait décrocher le guetteur dans le duo. |
+| [Duo](http://127.0.0.1:8177/?dev=1&essai=duo) / [témoin](http://127.0.0.1:8177/?dev=1&essai=temoin) | Passer un tour, puis viser la tireuse | Guetteur orange, tireuse rouge. La perte d’appui fait décrocher le guetteur dans le duo. |
 | [Passage](http://127.0.0.1:8177/?dev=1&essai=bar) / [Mara](http://127.0.0.1:8177/?dev=1&essai=mara) | Écouter, sortir et contourner la ruine au sud du marché | Caisse à (22,8 m, 30 m), quatre bidons au poste pour 12 dollars. On peut en livrer trois pour 8. |
 | [Barrage](http://127.0.0.1:8177/?dev=1&essai=barrage) | Attendre la fin de l’échange, suivre le livreur vers le nord, puis longer le mur sud de Lower-Town vers l’est | La sortie gratuite ne confère pas le droit de franchir le barrage. |
 

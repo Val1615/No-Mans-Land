@@ -297,11 +297,11 @@ export function createCombat(ctx) { // ctx = { state, grids, emit, act }
     if (A.chargeur && u.charge<=0) { if(u.pa<COMBAT.coutRecharger) return next(); reload(u); c._ai=.5; return; }
     const ev = evaluer(u, pl);
     if (A.type==='tir' && chercherAngle(u,pl,ev)) {
-      if(ev.raison==='allie_sur_axe') emit({type:'angle',text:'« Baisse-toi ! » Le tireur se décale.'});
+      if(ev.raison==='allie_sur_axe') emit({type:'angle',text:`${u.nom} se décale. « Baisse-toi ! »`});
       return;
     }
     if (ev.raison==='allie_sur_axe') {
-      emit({type:'retenue',text:'Le tireur baisse son arme. « Tu me bouches la vue ! »'});
+      emit({type:'retenue',text:`${u.nom} baisse son arme. « Tu me bouches la vue ! »`});
       return next();
     }
     if (u.poste && !unit(u.poste)?.actif) {

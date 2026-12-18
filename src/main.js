@@ -185,8 +185,8 @@ function renderCombat() {
     const tireur=game.combat.unit('tireur'), guetteur=game.combat.unit('guetteur');
     if(tireur?.actif && guetteur?.actif)
       info.push(tireur.protege && game.combat.evaluerDe(tireur.id,pl.id).raison==='allie_sur_axe'
-        ? 'Le guetteur gêne le tir. Le tireur va chercher un angle.'
-        : 'Orange · guetteur. Rouge · tireur.');
+        ? 'Le guetteur gêne le tir. La tireuse va chercher un angle.'
+        : 'Orange · guetteur. Rouge · tireuse.');
   }
   if (pl.ebranle) info.push('Panique −'+pl.ebranle+' PA');
   if (att) {
